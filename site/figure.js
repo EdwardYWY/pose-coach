@@ -121,8 +121,9 @@ function buildScene(dark, withPhone) {
   let phone = null, lines = null;
   if (withPhone) {
     phone = new T.Group();
-    const body = new T.Mesh(new T.BoxGeometry(0.19, 0.36, 0.03), M.phone); phone.add(body);
-    const scr = new T.Mesh(new T.BoxGeometry(0.16, 0.31, 0.004), M.screen); scr.position.z = -0.016; phone.add(scr);
+    const dev = new T.Group(); phone.add(dev); phone.dev = dev;
+    const body = new T.Mesh(new T.BoxGeometry(0.19, 0.36, 0.03), M.phone); dev.add(body);
+    const scr = new T.Mesh(new T.BoxGeometry(0.16, 0.31, 0.004), M.screen); scr.position.z = -0.016; dev.add(scr);
     const stand = new T.Mesh(new T.CylinderGeometry(0.015, 0.015, 1, 10), M.stand); phone.add(stand); phone.stand = stand;
     scene.add(phone);
     lines = new T.Group(); scene.add(lines); lines.mat = M.line;
@@ -132,6 +133,8 @@ function buildScene(dark, withPhone) {
 
 // where the phone goes for each exercise: beside the person (+z), not in front
 const PHONE = { squat: [0, 0.9, 2.0], lunge: [0, 0.85, 2.0], plank: [0, 0.38, 2.0] };
+// phone held upright (portrait) for standing exercises, sideways (landscape) for the plank
+const LANDSCAPE = { plank: true };
 
 // world points that must stay in view
 function points(S) {
@@ -165,7 +168,7 @@ function placePhone(S, ex, F) {
   if (!S.phone) return;
   const [x, y, z] = PHONE[ex];
   S.phone.position.set(x, y, z); S.phone.stand.scale.y = Math.max(0.01, y - 0.18); S.phone.stand.position.y = -(y - 0.18) / 2 - 0.18;
-  S.phone.lookAt(x, y, 0); S.phone.rotateY(Math.PI);
+  S.phone.lookAt(x, y, 0); S.phone.rotateY(Math.PI); S.phone.dev.rotation.z = LANDSCAPE[ex] ? Math.PI / 2 : 0;
   // dashed view lines to head and feet
   S.lines.clear();
   const head = new T.Vector3(), foot = new T.Vector3();
@@ -190,9 +193,38 @@ export function createDemo(container, dark = true) {
   renderer.domElement.style.cssText = 'display:block;width:100%;height:100%';
   const S = buildScene(dark, true);
   const cam = new T.PerspectiveCamera(32, 1, 0.1, 50);
+  // "what the phone sees": a camera at the phone's position, drawn as a small picture in the corner
+  const pcam = new T.PerspectiveCamera(60, 9 / 16, 0.05, 50);
+  container.style.position = 'relative';
+  const label = document.createElement('div');
+  label.style.cssText = 'position:absolute;right:10px;text-align:right;font:700 12px/1.2 system-ui,sans-serif;color:#ff5a36;pointer-events:none';
+  container.appendChild(label);
+  const bodyCenter = new T.Vector3();
+  function inset(W, H) {
+    const land = !!LANDSCAPE[ex];
+    const ih = Math.round(land ? H * 0.24 : H * 0.4), iw = Math.round(land ? ih * 16 / 9 : ih * 9 / 16), m = 10, b = 3;
+    const x = W - iw - m, y = m;   // bottom-right corner, over the empty floor
+    pcam.aspect = iw / ih; pcam.fov = land ? 40 : 62; pcam.updateProjectionMatrix();
+    pcam.position.copy(S.phone.position);
+    S.F.torso.getWorldPosition(bodyCenter); bodyCenter.y = land ? 0.3 : 0.85; bodyCenter.z = 0;
+    if (land) bodyCenter.x = 0;
+    pcam.lookAt(bodyCenter);
+    S.phone.visible = false; S.lines.visible = false;
+    renderer.setScissorTest(true);
+    renderer.setScissor(x - b, y - b, iw + 2 * b, ih + 2 * b); renderer.setViewport(x - b, y - b, iw + 2 * b, ih + 2 * b);
+    renderer.setClearColor(0xff5a36, 1); renderer.clear();
+    renderer.setScissor(x, y, iw, ih); renderer.setViewport(x, y, iw, ih);
+    renderer.setClearColor(0x0b1516, 1); renderer.clear();
+    renderer.render(S.scene, pcam);
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); renderer.setClearColor(0x000000, 0);
+    S.phone.visible = true; S.lines.visible = true;
+    label.style.top = (H - y - ih - b - 18) + 'px';
+  }
   let ex = 'squat', on = false, t0 = performance.now(), raf = 0, pts = null;
   const DIR = [1.25, 0.7, 1.25];
-  const frameFor = () => { pts = []; for (const u of [0, 0.5, 1]) { applyPose(S.F, ex, ex === 'plank' ? 0.25 * u : u); S.F.root.updateMatrixWorld(true); placePhone(S, ex, S.F); pts.push(...points(S)) } };
+  const frameFor = () => { pts = []; for (const u of [0, 0.5, 1]) { applyPose(S.F, ex, ex === 'plank' ? 0.25 * u : u); S.F.root.updateMatrixWorld(true); placePhone(S, ex, S.F); pts.push(...points(S)) }
+    // keep the bottom-right corner free for the phone's-view picture
+    if (!LANDSCAPE[ex]) pts.push(new T.Vector3(0.8, 0, -0.8)) };
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const size = () => { const w = container.clientWidth, h = container.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); pts = null };
   const ro = new ResizeObserver(size); ro.observe(container);
@@ -206,10 +238,12 @@ export function createDemo(container, dark = true) {
     placePhone(S, ex, S.F);
     if (!pts) frameFor(); fit(cam, pts, DIR);
     renderer.render(S.scene, cam);
+    inset(container.clientWidth, container.clientHeight);
     raf = requestAnimationFrame(frame);
   }
   return {
     set(k) { ex = k; pts = null; t0 = performance.now() },
+    label(text) { label.textContent = text },
     start() { if (on) return; on = true; size(); raf = requestAnimationFrame(frame) },
     stop() { on = false; cancelAnimationFrame(raf) },
   };

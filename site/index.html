@@ -257,7 +257,7 @@ const dark=()=>matchMedia('(prefers-color-scheme: dark)').matches;
 import('./figure.js').then(F=>{
   if(!F.supported())return;
   try{ICONS={dark:F.icons(true),light:F.icons(false)};renderTabs()}catch(e){console.error(e)}
-  try{demo=F.createDemo($('demo'),true);demo.set(exKey);if(!$('empty').hidden)demo.start()}catch(e){console.error(e)}
+  try{demo=F.createDemo($('demo'),true);demo.set(exKey);demo.label(t('phoneView'));if(!$('empty').hidden)demo.start()}catch(e){console.error(e)}
 }).catch(e=>console.error(e));
 
 /* loop & sources */
@@ -361,7 +361,7 @@ function csv(){
   const rows=allReps().map(r=>[r.when,exName(r.ex),r.i,t(r.view),r.k??'',r.t??'',r.s??'',r.v??'',(r.msgs||r.alerts).map(x=>t(x)).join(' '),(r.info||[]).map(x=>t(x)).join(' '),r.coach==='ok'?t('csvOk'):r.coach==='bad'?t('csvBad'):'',r.base?t('csvMine'):t('csvGeneric')]);
   return [t('csvHead'),...rows];
 }
-function renderAll(){applyLang();renderTabs();renderGuide();renderLog();renderHist();if(!running)setCue(t('ready'),'')}
+function renderAll(){applyLang();demo&&demo.label(t('phoneView'));renderTabs();renderGuide();renderLog();renderHist();if(!running)setCue(t('ready'),'')}
 $('lang').addEventListener('click',()=>{setLang(lang==='en'?'zh':'en');try{localStorage.setItem(LKEY,lang)}catch(e){}try{speechSynthesis.cancel()}catch(e){}renderAll()});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',renderTabs);
 $('ex').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;exKey=k;demo&&demo.set(k);renderTabs();renderGuide();resetState()});

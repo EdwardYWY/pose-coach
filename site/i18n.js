@@ -16,7 +16,8 @@ S.en = {
   pickEx: 'Choose an exercise',
   stage: 'Camera view',
   ex_squat: 'Squat', ex_lunge: 'Lunge', ex_plank: 'Plank',
-  demoAlt: 'Animated figure showing the exercise and where to put the phone',
+  demoAlt: 'Animated figure showing the exercise, where to put the phone, and what the phone sees',
+  phoneView: "Phone's view",
   pressStart: 'Pick an exercise, then press Start',
   start: 'Start', stop: 'Stop',
   ready: 'Press Start when you are ready',
@@ -103,7 +104,8 @@ S.zh = {
   langBtn: 'English',
   pickEx: '选择动作', stage: '画面',
   ex_squat: '深蹲', ex_lunge: '弓步蹲', ex_plank: '平板支撑',
-  demoAlt: '立体小人示范动作和手机摆放位置',
+  demoAlt: '立体小人示范动作、手机摆放位置和手机看到的画面',
+  phoneView: '手机看到的画面',
   pressStart: '选好动作，按「开始」',
   start: '开始', stop: '结束',
   ready: '准备好了就开始',
@@ -182,7 +184,7 @@ S.zh = {
 // Guide text per exercise. Placement: the phone goes to the person's LEFT or RIGHT, filming the side of the body.
 S.en.info = {
   squat: {
-    setup: ['Stand the phone upright on your <b>left or right side</b> (not in front of you), 2–3 m away, at about waist height. It should film the <b>side</b> of your body — like the picture above.',
+    setup: ['Stand the phone upright on your <b>left or right side</b> (not in front of you), 2–3 m away, at about waist height. It should film the <b>side</b> of your body — see "Phone\'s view" in the picture.',
       'To check knees caving in, do one more set <b>facing</b> the phone (the front view needs its own standard).',
       'Your whole body, head to feet, must be in the picture. Wear fitted clothes and use good light.'],
     checks: ['Counts reps', 'Squat depth: compared with your standard, recorded only (no alarm)', 'Knees caving in (filmed from the front): spoken warning when the knee gap narrows a lot',
@@ -194,14 +196,14 @@ S.en.info = {
     checks: ['Counts reps', 'Depth (front knee angle): compared with your standard, recorded only', 'Leaning forward: spoken warning when you lean more than 15° beyond your standard'],
     cant: 'Not checked: knee wobbling sideways or a tilted pelvis (needs a front view), knees past the toes.' },
   plank: {
-    setup: ['Put the phone on the floor or a low stool on your <b>left or right side</b>, about 2 m away. It should film the <b>side</b> of your body.',
+    setup: ['Lay the phone <b>sideways</b> on the floor or a low stool on your <b>left or right side</b>, about 2 m away. It should film the <b>side</b> of your body — see "Phone\'s view" in the picture.',
       'On elbows or straight arms are both fine, knees down too.'],
     checks: ['The timer starts once you are steady', 'Sagging or raised hips: spoken warning when you are more than 15° off your standard. <b>A standard must be recorded first</b>; without it only the timer runs'],
     cant: 'Not checked: shrugged shoulders, rounded upper back, pelvis tilted sideways, head position.' },
 };
 S.zh.info = {
   squat: {
-    setup: ['手机竖着放在你的<b>左边或右边</b>（不是前面），离 2–3 米，和腰差不多高。要拍到你的<b>侧身</b>，就像上面的图。',
+    setup: ['手机竖着放在你的<b>左边或右边</b>（不是前面），离 2–3 米，和腰差不多高。要拍到你的<b>侧身</b>，看图里的「手机看到的画面」。',
       '想查膝盖内扣，再<b>面对</b>手机做一组（正面要单独录一次标准动作）。',
       '从头到脚都在画面里，穿贴身的衣服，光线充足。'],
     checks: ['次数', '下蹲深度：和你的标准比，只记录不报警', '膝盖内扣（正面拍）：两膝间距明显变窄时语音提醒', '膝盖比标准更往前顶（侧面拍，录了标准才查）', '上身前倾（侧面拍）：只报非常明显的；这一项还没找到数据验证'],
@@ -211,7 +213,7 @@ S.zh.info = {
     checks: ['次数', '下蹲深度（前腿膝角）：和你的标准比，只记录', '上身前倾：比标准多前倾超过 15° 时语音提醒'],
     cant: '不检查：膝盖左右晃、骨盆歪（要正面看）、膝盖是否超过脚尖。' },
   plank: {
-    setup: ['手机放在你<b>左边或右边</b>的地上或矮凳上，离 2 米左右。要拍到你的<b>侧身</b>。', '手肘撑或直臂撑都可以，跪姿也可以。'],
+    setup: ['手机<b>横过来</b>，放在你<b>左边或右边</b>的地上或矮凳上，离 2 米左右。要拍到你的<b>侧身</b>，看图里的「手机看到的画面」。', '手肘撑或直臂撑都可以，跪姿也可以。'],
     checks: ['撑稳后才开始计时', '塌腰 / 拱背或撅臀：和你的标准比偏差超过 15° 时语音提醒。<b>必须先录标准</b>，没录只计时'],
     cant: '不检查：耸肩、含胸弓背、骨盆左右歪、头的位置。' },
 };
