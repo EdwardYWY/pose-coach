@@ -10,3 +10,7 @@
 4. `node test/eval_plank.js ec3d.json test`
 
 调参只用了 Hugues、Sena 两人（dev）；Vidit、Isinsu（test）只用于最终检验。结果见 `test/RESULTS_test.txt`。
+
+## 第二个测试集：Zenodo 18859797（CC-BY 4.0）
+17 人 226 次深蹲（标准 / 蹲太浅 / 早安式前倾），MediaPipe 关节点。完全没参与调参。
+`node test/eval_zenodo.js <解压目录>`，结果见 `test/RESULTS_zenodo.txt`。
