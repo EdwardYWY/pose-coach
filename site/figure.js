@@ -10,7 +10,9 @@ function makeMats(dark) {
   return {
     body: new T.MeshStandardMaterial({ color: dark ? 0xe6edeb : 0x34413f, roughness: 0.6 }),
     near: new T.MeshStandardMaterial({ color: 0xff5a36, roughness: 0.55 }),
-    floor: new T.MeshBasicMaterial({ color: dark ? 0x1d2b2c : 0xdfe6e4 }),
+    floor: new T.MeshBasicMaterial({ color: dark ? 0x172526 : 0xe9efed }),
+    wall: new T.MeshBasicMaterial({ color: dark ? 0x132021 : 0xf3f6f5 }),
+    grid: new T.LineDashedMaterial({ color: dark ? 0x3d5a5b : 0xb4c2bf, dashSize: 1, gapSize: 0 }),
     phone: new T.MeshStandardMaterial({ color: 0xff5a36, roughness: 0.45 }),
     stand: new T.MeshStandardMaterial({ color: dark ? 0x8a9896 : 0x56635f, roughness: 0.6 }),
     screen: new T.MeshBasicMaterial({ color: 0x111111 }),
@@ -94,12 +96,27 @@ function applyPose(F, ex, t) {
   });
 }
 
+// A room corner so up/down and directions are obvious: gridded floor plus two walls behind.
+// Each square is 50 cm, which also shows the phone distance.
+const ROOM = { x0: -1.5, x1: 1.5, z0: -1, z1: 2.5, h: 2, step: 0.5 };
+function gridLine(M, a, b) { const g = new T.BufferGeometry().setFromPoints([a, b]); const l = new T.Line(g, M.grid); l.computeLineDistances(); return l }
+function buildRoom(M) {
+  const { x0, x1, z0, z1, h, step } = ROOM, g = new T.Group(), V = (x, y, z) => new T.Vector3(x, y, z);
+  const floor = new T.Mesh(new T.BoxGeometry(x1 - x0, 0.002, z1 - z0), M.floor); floor.position.set((x0 + x1) / 2, -0.002, (z0 + z1) / 2); g.add(floor);
+  const back = new T.Mesh(new T.BoxGeometry(0.002, h, z1 - z0), M.wall); back.position.set(x0, h / 2, (z0 + z1) / 2); g.add(back);
+  const side = new T.Mesh(new T.BoxGeometry(x1 - x0, h, 0.002), M.wall); side.position.set((x0 + x1) / 2, h / 2, z0); g.add(side);
+  for (let x = x0; x <= x1 + 1e-6; x += step) { g.add(gridLine(M, V(x, 0.001, z0), V(x, 0.001, z1))); g.add(gridLine(M, V(x, 0, z0 + 0.003), V(x, h, z0 + 0.003))) }
+  for (let z = z0; z <= z1 + 1e-6; z += step) { g.add(gridLine(M, V(x0, 0.001, z), V(x1, 0.001, z))); g.add(gridLine(M, V(x0 + 0.003, 0, z), V(x0 + 0.003, h, z))) }
+  for (let y = step; y <= h + 1e-6; y += step) { g.add(gridLine(M, V(x0 + 0.003, y, z0), V(x0 + 0.003, y, z1))); g.add(gridLine(M, V(x0, y, z0 + 0.003), V(x1, y, z0 + 0.003))) }
+  return g;
+}
+
 function buildScene(dark, withPhone) {
   const scene = new T.Scene();
   const M = makeMats(dark);
   scene.add(new T.HemisphereLight(0xffffff, dark ? 0x223333 : 0xb0b8b6, 2.2));
   const sun = new T.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, 3); scene.add(sun);
-  const floor = new T.Mesh(new T.CircleGeometry(1.35, 48), M.floor); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 0.9); scene.add(floor);
+  const room = buildRoom(M); scene.add(room);
   const F = buildFigure(M); scene.add(F.root);
   let phone = null, lines = null;
   if (withPhone) {
@@ -110,7 +127,7 @@ function buildScene(dark, withPhone) {
     scene.add(phone);
     lines = new T.Group(); scene.add(lines); lines.mat = M.line;
   }
-  return { scene, F, phone, lines };
+  return { scene, F, phone, lines, room };
 }
 
 // where the phone goes for each exercise: beside the person (+z), not in front
@@ -205,7 +222,7 @@ export function icons(dark) {
   const out = {};
   for (const ex of ['squat', 'lunge', 'plank']) {
     const S = buildScene(dark, false);
-    S.scene.children.find(o => o.geometry && o.geometry.type === 'CircleGeometry').visible = false;
+    S.room.visible = false;
     applyPose(S.F, ex, ex === 'plank' ? 0 : 0.85); S.F.root.updateMatrixWorld(true);
     const cam = new T.PerspectiveCamera(30, 120 / 84, 0.1, 50);
     fit(cam, points(S), [0.35, 0.25, 1], 1.08);
