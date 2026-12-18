@@ -1,0 +1,216 @@
+// 3D demo figure: a simple mannequin that shows each exercise and where to put the phone.
+// Also renders small still images used as the exercise icons.
+import * as T from './three.min.js';
+
+const L = { torso: 0.5, neck: 0.07, head: 0.115, upper: 0.29, fore: 0.27, thigh: 0.44, shin: 0.43, ankle: 0.07, hipW: 0.1, shW: 0.17 };
+const R = { limb: 0.055, leg: 0.065, torso: 0.13 };
+const rad = d => d * Math.PI / 180;
+
+function makeMats(dark) {
+  return {
+    body: new T.MeshStandardMaterial({ color: dark ? 0xe6edeb : 0x34413f, roughness: 0.6 }),
+    near: new T.MeshStandardMaterial({ color: 0xff5a36, roughness: 0.55 }),
+    floor: new T.MeshBasicMaterial({ color: dark ? 0x1d2b2c : 0xdfe6e4 }),
+    phone: new T.MeshStandardMaterial({ color: 0xff5a36, roughness: 0.45 }),
+    stand: new T.MeshStandardMaterial({ color: dark ? 0x8a9896 : 0x56635f, roughness: 0.6 }),
+    screen: new T.MeshBasicMaterial({ color: 0x111111 }),
+    line: new T.LineDashedMaterial({ color: 0xff5a36, dashSize: 0.06, gapSize: 0.05 }),
+  };
+}
+
+// a limb hanging along -y from its group's origin
+function limb(len, r, mat) {
+  const g = new T.Group();
+  const m = new T.Mesh(new T.CapsuleGeometry(r, len, 6, 14), mat);
+  m.position.y = -len / 2; g.add(m); return g;
+}
+
+function buildFigure(M) {
+  const root = new T.Group();
+  const pelvis = new T.Mesh(new T.CapsuleGeometry(0.1, 0.12, 6, 14), M.body); pelvis.rotation.x = Math.PI / 2; root.add(pelvis);
+  const torso = new T.Group(); root.add(torso);
+  const chest = new T.Mesh(new T.CapsuleGeometry(R.torso, L.torso - 0.12, 6, 16), M.body); chest.position.y = L.torso / 2; chest.scale.set(0.8, 1, 1.25); torso.add(chest);
+  const head = new T.Mesh(new T.SphereGeometry(L.head, 24, 18), M.body); head.position.y = L.torso + L.neck + L.head; torso.add(head);
+  const side = s => {
+    // s = +1 near side (toward the phone, +z), -1 far side
+    const mat = s > 0 ? M.body : M.body;
+    const up = limb(L.upper, R.limb, mat); up.position.set(0, L.torso - 0.02, s * L.shW); torso.add(up);
+    const fo = limb(L.fore, R.limb * 0.9, mat); fo.position.y = -L.upper; up.add(fo);
+    const th = limb(L.thigh, R.leg, mat); th.position.set(0, 0, s * L.hipW); root.add(th);
+    const sh = limb(L.shin, R.leg * 0.85, mat); sh.position.y = -L.thigh; th.add(sh);
+    const ft = new T.Group(); ft.position.y = -L.shin; sh.add(ft);
+    const fm = new T.Mesh(new T.BoxGeometry(0.2, 0.06, 0.09), mat); fm.position.set(0.06, -0.04, 0); ft.add(fm);
+    return { up, fo, th, sh, ft };
+  };
+  return { root, torso, n: side(1), f: side(-1) };
+}
+
+// two-bone IK in the side plane. Angles: 0 = pointing down, positive = forward (+x). Knee bends forward.
+function legIK(hx, hy, fx, fy) {
+  const dx = fx - hx, dy = hy - fy, d = Math.min(Math.hypot(dx, dy), L.thigh + L.shin - 1e-4);
+  const phi = Math.atan2(dx, dy);
+  const a = Math.acos(Math.max(-1, Math.min(1, (L.thigh ** 2 + d * d - L.shin ** 2) / (2 * L.thigh * d))));
+  const th = phi + a;
+  const kx = hx + L.thigh * Math.sin(th), ky = hy - L.thigh * Math.cos(th);
+  const sh = Math.atan2(fx - kx, ky - fy);
+  return [th, sh - th];
+}
+
+const STAND_H = L.thigh + L.shin + L.ankle - 0.01;
+// key poses: hip position, torso lean (negative = forward), arm angles, foot x targets [near, far]
+const POSES = {
+  squat: { a: { hx: 0, hy: STAND_H, torso: 0, arm: 8, fore: 6, feet: [0, 0] },
+           b: { hx: -0.2, hy: 0.52, torso: -38, arm: 128, fore: 0, feet: [0, 0] } },
+  lunge: { a: { hx: 0, hy: 0.86, torso: 0, arm: 6, fore: 4, feet: [0.34, -0.42] },
+           b: { hx: -0.03, hy: 0.53, torso: -4, arm: 6, fore: 4, feet: [0.34, -0.42] } },
+};
+const lerp = (a, b, t) => a + (b - a) * t;
+
+function applyPose(F, ex, t) {
+  const { root, torso, n, f } = F;
+  if (ex === 'plank') {
+    // elbow plank: choose body tilt so elbows and toes both rest on the floor
+    let tilt = rad(-78);
+    const e = new T.Vector3(), k = new T.Vector3();
+    const pose = () => {
+      root.rotation.z = tilt; torso.rotation.z = 0; root.position.set(0, 0, 0);
+      for (const s of [n, f]) { s.th.rotation.z = 0; s.sh.rotation.z = 0; s.up.rotation.z = -tilt; s.fo.rotation.z = rad(90); s.ft.rotation.z = rad(-90) - tilt }
+      root.updateMatrixWorld(true); n.fo.getWorldPosition(e); n.ft.getWorldPosition(k);
+    };
+    for (let i = 0; i < 4; i++) { pose(); tilt -= Math.atan2((e.y - R.limb) - (k.y - 0.1), e.x - k.x) }
+    tilt += rad(0.8 * Math.sin(t * Math.PI * 2)); pose();
+    root.position.set(-(e.x + k.x) / 2, -Math.min(e.y - R.limb, k.y - 0.1), 0);
+    return;
+  }
+  const P = POSES[ex], u = t;
+  const hx = lerp(P.a.hx, P.b.hx, u), hy = lerp(P.a.hy, P.b.hy, u);
+  root.rotation.z = 0; root.position.set(hx, hy, 0);
+  torso.rotation.z = rad(lerp(P.a.torso, P.b.torso, u));
+  const arm = rad(lerp(P.a.arm, P.b.arm, u)), fore = rad(lerp(P.a.fore, P.b.fore, u));
+  [n, f].forEach((s, i) => {
+    s.up.rotation.z = arm + (i ? 0.08 : 0); s.fo.rotation.z = fore;
+    const [th, sh] = legIK(hx, hy, P.a.feet[i], L.ankle);
+    s.th.rotation.z = th; s.sh.rotation.z = sh; s.ft.rotation.z = -(th + sh);
+  });
+}
+
+function buildScene(dark, withPhone) {
+  const scene = new T.Scene();
+  const M = makeMats(dark);
+  scene.add(new T.HemisphereLight(0xffffff, dark ? 0x223333 : 0xb0b8b6, 2.2));
+  const sun = new T.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, 3); scene.add(sun);
+  const floor = new T.Mesh(new T.CircleGeometry(1.35, 48), M.floor); floor.rotation.x = -Math.PI / 2; floor.position.set(0, 0, 0.9); scene.add(floor);
+  const F = buildFigure(M); scene.add(F.root);
+  let phone = null, lines = null;
+  if (withPhone) {
+    phone = new T.Group();
+    const body = new T.Mesh(new T.BoxGeometry(0.19, 0.36, 0.03), M.phone); phone.add(body);
+    const scr = new T.Mesh(new T.BoxGeometry(0.16, 0.31, 0.004), M.screen); scr.position.z = -0.016; phone.add(scr);
+    const stand = new T.Mesh(new T.CylinderGeometry(0.015, 0.015, 1, 10), M.stand); phone.add(stand); phone.stand = stand;
+    scene.add(phone);
+    lines = new T.Group(); scene.add(lines); lines.mat = M.line;
+  }
+  return { scene, F, phone, lines };
+}
+
+// where the phone goes for each exercise: beside the person (+z), not in front
+const PHONE = { squat: [0, 0.9, 2.0], lunge: [0, 0.85, 2.0], plank: [0, 0.38, 2.0] };
+
+// world points that must stay in view
+function points(S) {
+  const out = [], v = new T.Vector3();
+  S.F.root.traverse(o => {
+    if (!o.isMesh) return;
+    if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    const b = o.geometry.boundingSphere, p = b.center.clone().applyMatrix4(o.matrixWorld);
+    p.r = b.radius * Math.max(o.scale.x, o.scale.y, o.scale.z); out.push(p);
+  });
+  if (S.phone && S.phone.visible) out.push(S.phone.position.clone(), new T.Vector3(S.phone.position.x, 0, S.phone.position.z));
+  return out;
+}
+// place camera along dir so that all points fit
+function fit(cam, pts, dir, pad = 1.12) {
+  const c = new T.Vector3(); pts.forEach(p => c.add(p)); c.multiplyScalar(1 / pts.length);
+  const mn = pts.reduce((m, p) => m.min(p), pts[0].clone()), mx = pts.reduce((m, p) => m.max(p), pts[0].clone());
+  c.copy(mn).add(mx).multiplyScalar(0.5);
+  const d = new T.Vector3(...dir).normalize();
+  const up = new T.Vector3(0, 1, 0), right = new T.Vector3().crossVectors(up, d).normalize(), u2 = new T.Vector3().crossVectors(d, right);
+  const tv = Math.tan(rad(cam.fov / 2)), th = tv * cam.aspect;
+  let dist = 0;
+  for (const p of pts) {
+    const q = p.clone().sub(c), r = p.r || 0, x = Math.abs(q.dot(right)) + r, y = Math.abs(q.dot(u2)) + r, z = q.dot(d) + r;
+    dist = Math.max(dist, z + x * pad / th, z + y * pad / tv);
+  }
+  cam.position.copy(c).addScaledVector(d, dist); cam.lookAt(c);
+}
+
+function placePhone(S, ex, F) {
+  if (!S.phone) return;
+  const [x, y, z] = PHONE[ex];
+  S.phone.position.set(x, y, z); S.phone.stand.scale.y = Math.max(0.01, y - 0.18); S.phone.stand.position.y = -(y - 0.18) / 2 - 0.18;
+  S.phone.lookAt(x, y, 0); S.phone.rotateY(Math.PI);
+  // dashed view lines to head and feet
+  S.lines.clear();
+  const head = new T.Vector3(), foot = new T.Vector3();
+  F.torso.children[1].getWorldPosition(head); F.n.ft.getWorldPosition(foot);
+  if (ex === 'plank') { const tmp = head.clone(); head.copy(tmp); }
+  for (const p of [head, foot]) {
+    const g = new T.BufferGeometry().setFromPoints([new T.Vector3(x, y, z - 0.02), new T.Vector3(p.x, p.y, 0.15)]);
+    const ln = new T.Line(g, S.lines.mat); ln.computeLineDistances(); S.lines.add(ln);
+  }
+}
+
+export function supported() {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch (e) { return false }
+}
+
+// animated demo inside a container element
+export function createDemo(container, dark = true) {
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.outputColorSpace = T.SRGBColorSpace;
+  container.appendChild(renderer.domElement);
+  renderer.domElement.style.cssText = 'display:block;width:100%;height:100%';
+  const S = buildScene(dark, true);
+  const cam = new T.PerspectiveCamera(32, 1, 0.1, 50);
+  let ex = 'squat', on = false, t0 = performance.now(), raf = 0, pts = null;
+  const DIR = [1.25, 0.7, 1.25];
+  const frameFor = () => { pts = []; for (const u of [0, 0.5, 1]) { applyPose(S.F, ex, ex === 'plank' ? 0.25 * u : u); S.F.root.updateMatrixWorld(true); placePhone(S, ex, S.F); pts.push(...points(S)) } };
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const size = () => { const w = container.clientWidth, h = container.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); pts = null };
+  const ro = new ResizeObserver(size); ro.observe(container);
+  function frame(now) {
+    if (!on) return;
+    const s = (now - t0) / 1000;
+    // down 1.4 s, hold 0.4 s, up 1.4 s, pause 0.8 s
+    const cyc = s % 4, u = reduce ? 1 : cyc < 1.4 ? (1 - Math.cos(Math.PI * cyc / 1.4)) / 2 : cyc < 1.8 ? 1 : cyc < 3.2 ? (1 + Math.cos(Math.PI * (cyc - 1.8) / 1.4)) / 2 : 0;
+    applyPose(S.F, ex, ex === 'plank' ? s / 4 : u);
+    S.F.root.updateMatrixWorld(true);
+    placePhone(S, ex, S.F);
+    if (!pts) frameFor(); fit(cam, pts, DIR);
+    renderer.render(S.scene, cam);
+    raf = requestAnimationFrame(frame);
+  }
+  return {
+    set(k) { ex = k; pts = null; t0 = performance.now() },
+    start() { if (on) return; on = true; size(); raf = requestAnimationFrame(frame) },
+    stop() { on = false; cancelAnimationFrame(raf) },
+  };
+}
+
+// still images of each exercise for the buttons
+export function icons(dark) {
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(2); renderer.setSize(120, 84, false); renderer.outputColorSpace = T.SRGBColorSpace;
+  const out = {};
+  for (const ex of ['squat', 'lunge', 'plank']) {
+    const S = buildScene(dark, false);
+    S.scene.children.find(o => o.geometry && o.geometry.type === 'CircleGeometry').visible = false;
+    applyPose(S.F, ex, ex === 'plank' ? 0 : 0.85); S.F.root.updateMatrixWorld(true);
+    const cam = new T.PerspectiveCamera(30, 120 / 84, 0.1, 50);
+    fit(cam, points(S), [0.35, 0.25, 1], 1.08);
+    renderer.render(S.scene, cam); out[ex] = renderer.domElement.toDataURL('image/png');
+  }
+  renderer.dispose();
+  return out;
+}

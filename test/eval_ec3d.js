@@ -51,7 +51,7 @@ for (const [g, seqs] of Object.entries(groups)) {
         lean: reps.filter(x => x.ids.includes('lean')).length,
         valgus: reps.filter(x => x.ids.includes('valgus')).length,
         kneefwd: reps.filter(x => x.ids.includes('kneefwd')).length,
-        shallow: reps.filter(x => x.info.includes('比标准浅')).length,
+        shallow: reps.filter(x => x.info.includes('shallow')).length,
         hold: +s.hold.toFixed(1), goodHold: +s.goodHold.toFixed(1), badSec: +s.badSec.toFixed(1),
         sagSec: 0, pikeSec: 0,
         meanT: reps.length && reps[0].t != null ? +(reps.reduce((a, x) => a + (x.t ?? 0), 0) / reps.length).toFixed(1) : null,
