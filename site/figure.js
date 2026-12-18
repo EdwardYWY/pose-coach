@@ -187,7 +187,7 @@ export function supported() {
 // animated demo inside a container element
 export function createDemo(container, dark = true) {
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
-  renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1));
+  renderer.setPixelRatio(Math.min(1.5, devicePixelRatio || 1));
   renderer.outputColorSpace = T.SRGBColorSpace;
   container.appendChild(renderer.domElement);
   renderer.domElement.style.cssText = 'display:block;width:100%;height:100%';
@@ -228,8 +228,11 @@ export function createDemo(container, dark = true) {
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const size = () => { const w = container.clientWidth, h = container.clientHeight; if (!w || !h) return; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); pts = null };
   const ro = new ResizeObserver(size); ro.observe(container);
+  let last = 0;
   function frame(now) {
     if (!on) return;
+    if (now - last < 30) { raf = requestAnimationFrame(frame); return }   // ~30 fps is plenty and saves battery
+    last = now;
     const s = (now - t0) / 1000;
     // down 1.4 s, hold 0.4 s, up 1.4 s, pause 0.8 s
     const cyc = s % 4, u = reduce ? 1 : cyc < 1.4 ? (1 - Math.cos(Math.PI * cyc / 1.4)) / 2 : cyc < 1.8 ? 1 : cyc < 3.2 ? (1 + Math.cos(Math.PI * (cyc - 1.8) / 1.4)) / 2 : 0;
@@ -264,4 +267,18 @@ export function icons(dark) {
   }
   renderer.dispose();
   return out;
+}
+
+// A standing figure seen from the side on a plain background, used to time pose detection on this phone
+// before exercise starts (so no photo of a real person is needed).
+export function poseCard(w = 360, h = 640) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const renderer = new T.WebGLRenderer({ canvas: c, antialias: true, preserveDrawingBuffer: true });
+  renderer.outputColorSpace = T.SRGBColorSpace; renderer.setClearColor(0x6d7a78, 1);
+  const S = buildScene(false, false); S.room.visible = false;
+  applyPose(S.F, 'squat', 0.3); S.F.root.updateMatrixWorld(true);
+  const cam = new T.PerspectiveCamera(40, w / h, 0.1, 50); fit(cam, points(S), [0.15, 0.05, 1], 1.25);
+  renderer.render(S.scene, cam);
+  const out = document.createElement('canvas'); out.width = w; out.height = h; out.getContext('2d').drawImage(c, 0, 0);
+  renderer.dispose(); return out;
 }

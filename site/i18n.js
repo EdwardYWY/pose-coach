@@ -35,6 +35,8 @@ S.en = {
   evidenceSum: 'Is it accurate? Sources and test results',
   footer: '<b>This is a reminder tool, not a doctor or a coach.</b> Stop at once if any movement hurts, especially knees, back or shoulders. If you have a chronic condition, joint problems or recent surgery, ask your doctor or physiotherapist first.',
   // status messages
+  speedCheck: 'Checking how fast this phone is (only the first time)…',
+  slowPhone: 'This phone is a bit slow — loading a faster model…', fastModel: 'Switched to the faster model.',
   modelWait: 'The model is still loading, please wait a few seconds.',
   camFail: e => `Could not open the camera (${e}). Check the browser's camera permission. Inside the Claude preview the camera is blocked: open the page's own link instead, or use "Check a video" under More.`,
   unknown: 'unknown reason',
@@ -122,6 +124,8 @@ S.zh = {
   thisSet: '本组记录', earlier: '以前的练习',
   evidenceSum: '它准吗？依据和测试结果',
   footer: '<b>这是辅助提醒，不是医生或教练。</b>任何动作出现疼痛，特别是膝盖、腰、肩，请立刻停下。有慢性病、关节问题或术后的，请先问医生或康复治疗师。',
+  speedCheck: '正在测试这台手机的速度（只在第一次）…',
+  slowPhone: '这台手机有点慢，正在换成更快的模型…', fastModel: '已换成更快的模型。',
   modelWait: '模型还在加载，请稍等几秒再点。',
   camFail: e => `打不开摄像头（${e}）。请检查浏览器的摄像头权限。如果是在 Claude 的预览里打开的，这里不允许用摄像头，请用独立网址打开，或在「更多」里分析视频。`,
   unknown: '未知原因',

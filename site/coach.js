@@ -26,6 +26,10 @@ export const PLANK = { tol: 15, cap: 25, holdMs: 350, stableMs: 500, stableRange
 export const TOL = 15, CAL_N = 5, CAL_SEC = 10;
 // rep thresholds on k: [back to start, rep started, must reach]. Front view k is a hip-height scale, not an angle.
 export const CFG = { side: [155, 138, 125], front: [165, 155, 150], MIN_MS: 600 };
+// Filters work on time, not frame counts, so slow phones (few frames per second) behave like fast ones.
+// At 30 fps these windows hold 5 and 7 frames, the values the thresholds were tuned with.
+export const WIN = { k: 140, d: 210, ema: 33.3 };
+const medianIn = (buf, now, win, x) => { buf.push([now, x]); while (buf.length > 1 && now - buf[0][0] > win) buf.shift(); const v = buf.map(e => e[1]).sort((a, b) => a - b); return v[v.length >> 1] };
 
 export const EX = {
   squat: {
@@ -100,19 +104,19 @@ export class Session {
     o.meter = { f, view: b.view, base: !!base };
     o.view = b.view;
     if (E.hold) {
-      (this.db ||= []).push(f.d); if (this.db.length > 7) this.db.shift();
-      f.d = [...this.db].sort((a, b) => a - b)[this.db.length >> 1];
+      f.d = medianIn(this.db ||= [], now, WIN.d, f.d);
       // "holding" = body line steady for PLANK.stableMs; getting down / up is ignored
       (this.dh ||= []).push([now, f.d]); while (this.dh.length && now - this.dh[0][0] > PLANK.stableMs) this.dh.shift();
       const ds = this.dh.map(x => x[1]);
-      f.stable = this.dh.length > 3 && now - this.dh[0][0] > PLANK.stableMs * 0.8 && Math.max(...ds) - Math.min(...ds) < PLANK.stableRange;
+      const gap = this.dh.length > 1 ? (now - this.dh[0][0]) / (this.dh.length - 1) : 1e9; // ms between frames
+      f.stable = this.dh.length >= (gap < 120 ? 4 : 2) && now - this.dh[0][0] > PLANK.stableMs * 0.8 - (gap < 120 ? 0 : gap) && Math.max(...ds) - Math.min(...ds) < PLANK.stableRange;
       return this.plank(f, now, key, base, o);
     }
 
     // median of the last 5 frames removes single-frame detection spikes, then light smoothing
-    (this.kb ||= []).push(f.k); if (this.kb.length > 5) this.kb.shift();
-    const med = [...this.kb].sort((a, b) => a - b)[this.kb.length >> 1];
-    this.k = this.k == null ? med : this.k * 0.5 + med * 0.5; const k = this.k;
+    const med = medianIn(this.kb ||= [], now, WIN.k, f.k);
+    const a = this.kT != null ? 1 - Math.pow(0.5, Math.max(1, now - this.kT) / WIN.ema) : 1; this.kT = now;
+    this.k = this.k == null ? med : this.k * (1 - a) + med * a; const k = this.k;
     this.live = null;
     if (this.phase === 'move' && !this.cal) {
       const r = E.live(f, base);

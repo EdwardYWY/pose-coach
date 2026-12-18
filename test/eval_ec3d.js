@@ -1,11 +1,12 @@
 // Offline evaluation of site/coach.js on EC3D (OpenPose 2D detections, expert labels).
 // Runs the exact same Session code as the web page, frame by frame, without video decoding.
-// Usage: node test/eval_ec3d.js ec3d.json [fps]
+// Usage: node test/eval_ec3d.js ec3d.json [fps] [stride]
+// stride N keeps every N-th frame, to simulate a slow phone (30 fps / N).
 import fs from 'node:fs';
 import { Session } from '../site/coach.js';
 
-const [file, fpsArg] = process.argv.slice(2);
-const FPS = +fpsArg || 30, DT = 1000 / FPS;
+const [file, fpsArg, strideArg] = process.argv.slice(2);
+const STRIDE = +strideArg || 1, FPS = +fpsArg || 30, DT = 1000 / FPS;
 const data = JSON.parse(fs.readFileSync(file, 'utf8'));
 const ACT = { SQUAT: 'squat', Lunges: 'lunge', Plank: 'plank' };
 const LABEL = { SQUAT: { 1: '正确', 2: '脚太宽', 3: '膝盖内扣', 4: '蹲不够深', 5: '上身前倾', 10: '未知' }, Lunges: { 1: '正确', 4: '蹲不够深', 6: '膝盖过脚尖' }, Plank: { 1: '正确', 7: '塌腰', 8: '弓背' } };
@@ -16,7 +17,9 @@ function run(seq, BASE, calibrate, skipMs = 0) {
   let t = 0;
   if (calibrate) s.startCal(0);
   const t0 = performance.now();
-  for (const lm of seq.lm) {
+  for (let i = 0; i < seq.lm.length; i++) {
+    if (i % STRIDE) { t += DT; continue }
+    const lm = seq.lm[i];
     const pose = lm.map(([x, y, v]) => ({ x, y, visibility: v }));
     const o = s.step(pose, seq.W, seq.H, t);
     if (skipMs && t < skipMs) { s.reps.length = 0; s.hold = 0; s.goodHold = 0; s.badSec = 0 }

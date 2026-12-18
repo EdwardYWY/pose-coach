@@ -1,0 +1,26 @@
+<!doctype html><body><script type="module">
+import {FilesetResolver, PoseLandmarker} from '/vision_bundle.mjs';
+import {Session, ang} from '/coach.js';
+const q=new URLSearchParams(location.search), model=q.get('m'), W=+q.get('w')||542, N=+q.get('n')||373, delegate=q.get('d')||'CPU';
+const log=[];
+async function run(){
+  const t0=performance.now();
+  const buf=new Uint8Array(await (await fetch('/models/'+model)).arrayBuffer());
+  const fs=await FilesetResolver.forVisionTasks(new URL('/wasm',location.href).href);
+  const lm=await PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetBuffer:buf,delegate},runningMode:'VIDEO',numPoses:1});
+  const init=performance.now()-t0;
+  const c=document.createElement('canvas');const ctx=c.getContext('2d');
+  const S=new Session('squat',{},'');const times=[],knee=[],gap=[];let found=0;
+  for(let i=1;i<=N;i++){
+    const img=new Image();img.src=`/frames/a/${String(i).padStart(4,'0')}.jpg`;await img.decode();
+    c.width=W;c.height=Math.round(W*720/542);ctx.drawImage(img,0,0,c.width,c.height);
+    const ts=i*1000/24;const a=performance.now();const r=lm.detectForVideo(c,ts);times.push(performance.now()-a);
+    const p=r.landmarks&&r.landmarks[0];if(p){found++;const L=[23,25,27].map(j=>p[j]),R=[24,26,28].map(j=>p[j]);
+      const P=x=>({x:x.x*c.width,y:x.y*c.height});knee.push(Math.min(ang(...L.map(P)),ang(...R.map(P))));const ad=Math.abs(p[27].x-p[28].x);gap.push(ad>0?Math.abs(p[25].x-p[26].x)/ad:null)}else{knee.push(null);gap.push(null)}
+    S.step(p||null,c.width,c.height,ts);
+  }
+  const w=times.slice(10).sort((a,b)=>a-b),qt=f=>w[Math.floor(f*(w.length-1))];
+  window.result={model,W,init:Math.round(init),med:+qt(.5).toFixed(1),p90:+qt(.9).toFixed(1),found,reps:S.n,knee,gap};
+}
+run().catch(e=>window.result={error:String(e)});
+</script></body>
