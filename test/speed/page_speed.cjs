@@ -1,6 +1,6 @@
 const {chromium}=require('playwright');const http=require('http'),fs=require('fs'),path=require('path');
 // Whole-page speed test: load the page, analyse a video, report detections per second, model chosen and reps.
-// Usage: node test/speed/page_speed.cjs <video.webm> '[1,4,6]'   (numbers = CPU slow-down factors)
+// Usage: node test/speed/page_speed.cjs '[1,4,6]' <video.webm>   (numbers = CPU slow-down factors)
 const root=require('path').join(__dirname,'../../site'),VIDEO=process.argv[3];
 const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.url.split('?')[0]).replace(/\/$/,'/index.html'));fs.readFile(f,(e,d)=>{if(e){r.statusCode=404;return r.end()}r.setHeader('content-type',/\.m?js$/.test(f)?'text/javascript':f.endsWith('.html')?'text/html':f.endsWith('.wasm')?'application/wasm':'application/octet-stream');r.end(d)})}).listen(8128);
 (async()=>{const b=await chromium.launch();
