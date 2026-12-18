@@ -18,7 +18,8 @@ header{padding:18px 0 8px}
 h1{font-size:clamp(28px,6vw,44px);line-height:1.05;margin:0 0 6px;font-weight:900}
 header p{margin:0;color:var(--soft);max-width:62ch}
 #ex{display:flex;gap:8px;padding:10px 0 12px}
-#ex button{flex:none}
+#ex button{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:16px;padding:8px 14px;min-width:92px}
+#ex svg{width:56px;height:40px}
 button{font:inherit;font-size:16px;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
@@ -39,10 +40,10 @@ button:disabled{opacity:.45;cursor:default}
 #count b{font-size:clamp(44px,12vw,76px);font-weight:900;display:block}
 #count span{font-size:14px;color:#a5b3b0}
 #meter{background:rgba(11,21,22,.74);border-radius:12px;padding:8px 12px;font-size:14px;text-align:right;white-space:pre-line}
-#cue{align-self:center;max-width:94%;background:rgba(11,21,22,.82);border-radius:14px;padding:10px 16px;font-size:clamp(18px,4.6vw,26px);font-weight:700;text-align:center;border-left:6px solid #5b6866}
-#cue.bad{border-color:var(--acc);background:rgba(160,40,20,.88)}
-#cue.good{border-color:var(--ok)}
-#cue.cal{border-color:#4aa8ff;background:rgba(20,60,110,.88)}
+#cue{align-self:center;max-width:94%;background:rgba(11,21,22,.82);border-radius:14px;padding:10px 16px;font-size:clamp(18px,4.6vw,26px);font-weight:700;text-align:center}
+#cue.bad{background:rgba(176,44,20,.92)}
+#cue.good{background:rgba(16,120,80,.9)}
+#cue.cal{background:rgba(20,70,130,.9)}
 #empty{padding:28px 20px;text-align:center;max-width:520px}
 #empty svg{width:min(320px,80%);height:auto;margin-bottom:8px}
 #empty p{margin:6px 0;color:#c9d4d2}
@@ -191,7 +192,7 @@ let BASE={};try{BASE=JSON.parse(localStorage.getItem(BKEY)||'{}')||{}}catch(e){B
 const saveBase=()=>{try{localStorage.setItem(BKEY,JSON.stringify(BASE))}catch(e){}};
 
 let exKey='squat',lm=null,running=false,mode=null,facing='user',stream=null,voiceOn=true,wake=null,S=null,said={};
-function resetState(){saveHist();S=new Session(exKey,BASE,new Date().toLocaleDateString());said={};$('n').textContent=EX[exKey].hold?'0:00':'0';renderLog();setCue('准备好了就开始','')}
+function resetState(){saveHist();S=new Session(exKey,BASE,new Date().toLocaleDateString());S.sid=String(Date.now());S.when=new Date().toLocaleString();said={};$('n').textContent=EX[exKey].hold?'0:00':'0';renderLog();setCue('准备好了就开始','')}
 /* practice history, kept on this phone */
 const HKEY='posecoach_hist_v1';
 const loadHist=()=>{try{return JSON.parse(localStorage.getItem(HKEY)||'[]')||[]}catch(e){return []}};
@@ -202,6 +203,15 @@ function saveHist(){
 }
 function renderHist(){const h=loadHist();$('hist').innerHTML=h.length?h.slice(0,10).map(x=>`<li>${x.d} · ${x.ex} · ${x.hold?`撑住 ${fmt(x.good)}`:`${x.n} 次，被提醒 ${x.warn} 次`}</li>`).join(''):'<li>还没有记录。每次练完会自动存在这台手机里。</li>'}
 addEventListener('pagehide',()=>saveHist());
+/* every rep with its measurements and the coach's verdict, kept on this phone (for accuracy checks and later tuning) */
+const RKEY='posecoach_reps_v1';
+const loadReps=()=>{try{return JSON.parse(localStorage.getItem(RKEY)||'{}')||{}}catch(e){return {}}};
+function saveReps(){
+  if(!S||EX[S.exKey].hold||!S.reps.length)return;const all=loadReps();
+  all[S.sid]=S.reps.map(r=>({when:S.when,ex:S.exKey,i:r.i,view:r.view,k:r.k!=null?Math.round(r.k):null,t:r.t!=null?Math.round(r.t):null,s:r.s!=null?Math.round(r.s):null,v:r.v!=null?+r.v.toFixed(2):null,alerts:r.ids||[],info:r.info,coach:r.coach,base:r.base}));
+  try{localStorage.setItem(RKEY,JSON.stringify(all))}catch(e){}
+}
+const allReps=()=>Object.values(loadReps()).flat();
 
 function say(t,key,gap=4000){
   if(!voiceOn||!('speechSynthesis' in window))return;
@@ -225,7 +235,7 @@ function analyze(res,now){
   if(o.cue)setCue(o.cue,o.cls);
   if(o.say)say(...o.say);
   if(o.calDone){saveBase();renderGuide()}
-  if(EX[exKey].hold)$('n').textContent=fmt(S.goodHold);else if(o.rep)$('n').textContent=S.n;
+  if(EX[exKey].hold)$('n').textContent=fmt(S.goodHold);else if(o.rep){$('n').textContent=S.n;saveReps()}
   if(o.changed)renderLog();
 }
 
@@ -302,7 +312,13 @@ function startRec(){
 function stopRec(){if(rec&&rec.state!=='inactive')rec.stop();$('recBtn').textContent='录像给教练看';$('recBtn').setAttribute('aria-pressed','false')}
 
 /* UI */
-function renderTabs(){$('ex').innerHTML=Object.entries(EX).map(([k,e])=>`<button data-k="${k}" aria-pressed="${k===exKey}">${e.name}</button>`).join('')}
+/* simple stick-figure icons for each exercise */
+const ICON={
+squat:'<circle cx="23" cy="6" r="4"/><path d="M23 10 L19 22 L33 23 L31 36 M22 13 L40 14"/><path d="M8 37 H48" stroke-width="2"/>',
+lunge:'<circle cx="28" cy="5" r="4"/><path d="M28 9 L28 21 L40 24 L40 36 M28 21 L20 31 L10 34 M28 13 L28 19"/><path d="M4 37 H52" stroke-width="2"/>',
+plank:'<circle cx="8" cy="20" r="4"/><path d="M12 22 L46 30 M14 23 L14 34 L20 34 M46 30 L50 34"/><path d="M2 36 H54" stroke-width="2"/>'};
+const icon=k=>`<svg viewBox="0 0 56 40" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>`;
+function renderTabs(){$('ex').innerHTML=Object.entries(EX).map(([k,e])=>`<button data-k="${k}" aria-pressed="${k===exKey}">${icon(k)}<span>${e.name}</span></button>`).join('')}
 function baseText(k){
   const b=BASE[k];if(!b)return null;
   if(b.d)return `身体线 ${b.d.m>0?'塌':'翘'} ${r0(Math.abs(b.d.m))}°（±${r0(b.d.s)}）`;
@@ -326,25 +342,27 @@ function renderLog(){
     $('sum').innerHTML=`<div><b>${fmt(S.goodHold)}</b><span>姿势正确</span></div><div><b>${fmt(S.hold)}</b><span>总支撑时间</span></div>`+(S.badSec?`<div><b>${fmt(S.badSec)}</b><span>被提醒的时间</span></div>`:'');
     $('reps').innerHTML='<li class="muted">只在身体线接近你的标准时计时，塌腰或撅臀时暂停。</li>';$('acc').hidden=true;return}
   $('sum').innerHTML=`<div><b>${S.n}</b><span>完成次数</span></div><div><b>${S.reps.filter(r=>r.alerts.length).length}</b><span>被提醒的次数</span></div>`;
-  if(!S.reps.length){$('reps').innerHTML='<li class="muted">每做完一次，这里会记下数据。教练可以在每一次后面点「对」或「有问题」，下面会算出提醒准不准。</li>';$('acc').hidden=true;return}
+  if(!S.reps.length){$('reps').innerHTML='<li class="muted">每做完一次，这里会记下数据。教练可以在每一次后面点「对」或「有问题」，下面会算出提醒准不准。</li>';renderAcc();return}
   $('reps').innerHTML=S.reps.slice(0,60).map(r=>`<li><b>第 ${r.i} 次</b> <span class="muted">${r.view}${r.view==='侧面'?` · 最低膝角 ${r0(r.k)}°`:''}${r.t!=null?` · 最大前倾 ${r0(r.t)}°`:''}${r.v!=null?` · 最小膝距比 ${r.v.toFixed(2)}`:''}</span><br>
     ${r.alerts.length?r.alerts.map(t=>`<span class="tag">${t}</span>`).join(''):'<span class="tag ok">未提醒</span>'}${r.info.map(t=>`<span class="tag info">${t}</span>`).join('')}
     <span class="coach">教练：<button class="sm yes" data-i="${r.i}" data-c="ok" aria-pressed="${r.coach==='ok'}">对</button><button class="sm no" data-i="${r.i}" data-c="bad" aria-pressed="${r.coach==='bad'}">有问题</button></span></li>`).join('');
-  const lab=S.reps.filter(r=>r.coach);
+  renderAcc();
+}
+function renderAcc(){
+  const lab=allReps().filter(r=>r.ex===exKey&&r.coach).map(r=>({alerts:r.alerts,coach:r.coach}));
   if(!lab.length){$('acc').hidden=true;return}
   let tp=0,fp=0,fn=0,tn=0;for(const r of lab){const a=r.alerts.length>0,bad=r.coach==='bad';if(a&&bad)tp++;else if(a)fp++;else if(bad)fn++;else tn++}
   const pct=(x,y)=>y?Math.round(100*x/y)+'%':'—';
   $('acc').hidden=false;
-  $('acc').innerHTML=`<b>和教练判断对比（${lab.length} 次）</b><br>提醒对了 ${tp} 次，误报 ${fp} 次，漏报 ${fn} 次，都对 ${tn} 次。<br>提醒的准确率 <b>${pct(tp,tp+fp)}</b> · 问题检出率 <b>${pct(tp,tp+fn)}</b> · 总体一致 <b>${pct(tp+tn,lab.length)}</b><br><span class="muted">次数越多越可信，建议至少核对 30 次再下结论。</span>`;
+  $('acc').innerHTML=`<b>累计和教练判断对比（${EX[exKey].name}，共 ${lab.length} 次，存在这台手机里）</b><br>提醒对了 ${tp} 次，误报 ${fp} 次，漏报 ${fn} 次，都对 ${tn} 次。<br>提醒的准确率 <b>${pct(tp,tp+fp)}</b> · 问题检出率 <b>${pct(tp,tp+fn)}</b> · 总体一致 <b>${pct(tp+tn,lab.length)}</b><br><span class="muted">次数越多越可信，建议至少核对 30 次再下结论。</span>`;
 }
 function csv(){
-  const h=['次数','动作','视角','最低膝角','最大前倾','最小膝距比','提醒','备注','教练判断','对比基准'];
-  const rows=S.reps.slice().reverse().map(r=>[r.i,EX[exKey].name,r.view,r.view==='侧面'?r0(r.k):'',r.t!=null?r0(r.t):'',r.v!=null?r.v.toFixed(2):'',r.alerts.join('；'),r.info.join('；'),r.coach==='ok'?'对':r.coach==='bad'?'有问题':'',r.base?'个人标准':'通用值']);
+  const h=['时间','动作','次数','视角','最低膝角','最大前倾','小腿前倾','最小膝距比','提醒','备注','教练判断','对比基准'];
+  const rows=allReps().map(r=>[r.when,EX[r.ex]?.name||r.ex,r.i,r.view,r.k??'',r.t??'',r.s??'',r.v??'',r.alerts.join(' '),(r.info||[]).join(' '),r.coach==='ok'?'对':r.coach==='bad'?'有问题':'',r.base?'个人标准':'通用值']);
   return [h,...rows];
 }
-
 $('ex').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;exKey=k;renderTabs();renderGuide();resetState()});
-$('cam').addEventListener('click',()=>{if(running&&mode==='cam'){stopAll();resetState();$('status').textContent='已结束，记录已保存。'}else startCam()});
+$('cam').addEventListener('click',()=>{if(running&&mode==='cam'){stopAll();saveReps();setCue('已结束','');$('status').textContent='已结束，记录已保存。教练可以在下面逐次核对。'}else startCam()});
 $('flip').addEventListener('click',()=>{facing=facing==='user'?'environment':'user';startCam()});
 $('up').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)startFile(f);e.target.value=''});
@@ -363,7 +381,7 @@ $('recBtn').addEventListener('click',()=>rec?stopRec():startRec());
 $('play').addEventListener('click',()=>{if(video.paused||video.ended){if(video.ended)resetState();video.play();$('play').textContent='暂停'}else{video.pause();$('play').textContent='继续'}});
 $('seek').addEventListener('input',e=>{if(video.duration)video.currentTime=video.duration*e.target.value/1000});
 $('rate').addEventListener('click',()=>{video.playbackRate=video.playbackRate===1?0.5:1;$('rate').textContent='速度 '+(video.playbackRate===1?'1×':'0.5×')});
-$('reps').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const r=S.reps.find(x=>x.i===+b.dataset.i);if(!r)return;r.coach=r.coach===b.dataset.c?null:b.dataset.c;renderLog()});
+$('reps').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const r=S.reps.find(x=>x.i===+b.dataset.i);if(!r)return;r.coach=r.coach===b.dataset.c?null:b.dataset.c;saveReps();renderLog()});
 $('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv().map(r=>r.join('\t')).join('\n'));$('copy').textContent='已复制，可粘贴到表格'}catch(e){$('copy').textContent='复制失败'}setTimeout(()=>$('copy').textContent='复制记录',2500)});
 $('dl').addEventListener('click',()=>{const t='\ufeff'+csv().map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='练习记录.csv';document.body.append(a);a.click();a.remove()});
 $('guide').addEventListener('click',async e=>{
