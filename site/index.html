@@ -23,6 +23,11 @@ button{font:inherit;font-size:16px;min-height:44px;padding:8px 16px;border-radiu
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button.big{width:100%;min-height:56px;font-size:20px}
+button.link{background:none;border:0;color:var(--acc);font-weight:700;padding:0 4px;min-height:44px;text-decoration:underline}
+#calHint{margin:8px 0;font-size:15px}
+#more{margin-top:6px}#more summary{color:var(--soft);min-height:44px;display:flex;align-items:center}
+details.card summary{cursor:pointer;min-height:32px}
 button.sm{min-height:36px;padding:4px 12px;font-size:14px}
 button:disabled{opacity:.45;cursor:default}
 #stage{position:relative;background:var(--deep);border-radius:18px;overflow:hidden;min-height:min(60vh,540px);display:grid;place-items:center;color:#eef3f1}
@@ -49,7 +54,7 @@ button:disabled{opacity:.45;cursor:default}
 #rec a{color:var(--acc);font-weight:700}
 .bar{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px;max-width:420px}
 .bar i{display:block;height:100%;background:var(--acc);width:0}
-.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px;margin-top:12px}
+.cols{display:grid;gap:16px;margin-top:12px}
 section.card{background:var(--card);border-radius:16px;padding:16px 18px}
 h2{font-size:21px;margin:0 0 8px;line-height:1.2}
 h3{font-size:16px;margin:14px 0 4px}
@@ -81,8 +86,7 @@ footer a{color:inherit}
 <body>
 <main>
 <header>
-<h1>健身动作实时提醒</h1>
-<p>摄像头识别全身关节，数次数。先在教练确认下录几次<b>你自己的标准动作</b>，之后每一次都和它比，偏差明显时才用语音提醒。全部在手机里计算，视频不上传。</p>
+<h1>动作提醒</h1>
 </header>
 
 <nav id="ex" class="scroll" aria-label="选择动作"></nav>
@@ -92,7 +96,7 @@ footer a{color:inherit}
   <div id="empty">
     <svg viewBox="0 0 320 170" aria-hidden="true"><rect x="0" y="150" width="320" height="4" rx="2" fill="#2f4a4b"/><rect x="18" y="58" width="44" height="78" rx="8" fill="none" stroke="#ff5a36" stroke-width="4"/><circle cx="40" cy="126" r="4" fill="#ff5a36"/><path d="M62 97 L180 60 M62 97 L180 140" stroke="#ff5a36" stroke-width="2" stroke-dasharray="5 5"/><circle cx="232" cy="38" r="11" fill="#eef3f1"/><path d="M232 50 L226 92 L200 100 L214 150 M226 92 L250 118 L246 150 M230 62 L254 76" stroke="#eef3f1" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="40" y="44" fill="#a5b3b0" font-size="13" text-anchor="middle">手机竖放</text><text x="120" y="168" fill="#a5b3b0" font-size="12" text-anchor="middle">侧面 2–3 米，与腰同高</text></svg>
     <p id="emptyTip"></p>
-    <p class="muted">按下面「打开摄像头」开始，或「上传视频」分析拍好的视频</p>
+    <p class="muted">选好动作，按「开始」</p>
   </div>
   <div id="hud" hidden>
     <div id="top"><div id="count"><b id="n">0</b><span id="unit">次</span></div><div id="meter"></div></div>
@@ -101,32 +105,40 @@ footer a{color:inherit}
 </section>
 
 <div id="ctl">
-  <button id="cam" class="main">打开摄像头</button>
-  <button id="flip" disabled>切换前/后镜头</button>
-  <button id="up">上传视频</button>
-  <input id="file" type="file" accept="video/*" hidden>
-  <button id="cal">录制我的标准动作</button>
-  <button id="voice" aria-pressed="true">语音：开</button>
-  <button id="recBtn" disabled>录像给教练看</button>
-  <button id="reset">清零</button>
+  <button id="cam" class="main big">开始</button>
+  <p id="calHint" hidden>还没录你的标准动作，现在只提醒很明显的问题。<button id="cal" class="link">录制标准</button></p>
+  <details id="more"><summary>更多</summary>
+    <div class="row">
+      <button id="flip" class="sm" disabled>换镜头</button>
+      <button id="up" class="sm">分析视频</button>
+      <button id="voice" class="sm" aria-pressed="true">语音：开</button>
+      <button id="recBtn" class="sm" disabled>录像</button>
+      <button id="recal" class="sm">重录标准</button>
+      <button id="reset" class="sm">清零</button>
+      <button id="copy" class="sm">复制记录</button>
+      <button id="dl" class="sm">下载记录</button>
+    </div>
+    <input id="file" type="file" accept="video/*" hidden>
+  </details>
 </div>
 <div id="vctl"><button id="play">暂停</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="视频进度"><button id="rate">速度 1×</button></div>
 <p id="status">正在加载 AI 模型…<span class="bar"><i id="prog"></i></span></p>
 <p id="rec" class="muted"></p>
 
 <div class="cols">
-  <section class="card" id="guide"></section>
+  <details class="card" id="guideBox"><summary><b>手机怎么放 · 查什么</b></summary><div id="guide"></div></details>
   <section class="card">
     <h2>本组记录</h2>
     <div id="sum"></div>
     <ul id="reps"></ul>
     <div id="acc" hidden></div>
-    <div class="row"><button id="copy" class="sm">复制记录（表格）</button><button id="dl" class="sm">下载记录 CSV</button></div>
+    <h3>以前的练习</h3><ul id="hist" class="muted"></ul>
   </section>
 </div>
 
-<section class="card" style="margin-top:16px">
-  <h2>它凭什么这样判断，测过多准</h2>
+<details class="card" style="margin-top:16px">
+  <summary><b>它准吗？依据和测试结果</b></summary>
+  <p>摄像头识别全身关节，数次数。先在教练确认下录几次<b>你自己的标准动作</b>，之后每一次都和它比，偏差明显时才用语音提醒。全部在手机里计算，视频不上传，记录只存在这台手机里。</p>
   <ul>
     <li><b>关节识别</b>用 Google MediaPipe BlazePose。研究测得膝关节角度误差约 9–15°，所以只在偏差<b>超过 15°</b>时才提醒。</li>
     <li><b>和自己比</b>：先由教练确认你的标准动作，再比偏离多少。测试数据里，不同人"正确"的平板支撑角度能差 30°，用统一标准必然误报。</li>
@@ -143,7 +155,7 @@ footer a{color:inherit}
   </table></div>
   <p class="muted">意思是：它很少乱报，但大约一半的问题会漏掉。所以它只能当提醒，不能代替教练。测试对象是年轻人，换成中老年人要重新核对，可以用每次动作后面的"教练：对 / 有问题"按钮累积自己的数据。不检查腰部反弓（看不到脊柱）。</p>
   <p class="muted">参考：BlazePose（Bazarevsky 2020）；JMIR 2026 BlazePose 与量角器对比；EC3D（Zhao 等 ACCV 2022）；Pose Trainer（Chen &amp; Yang 2018）；PoseRAC（2023）；FormCoach（2025）；老年人深蹲技术观点 PMC11587132。</p>
-</section>
+</details>
 
 <footer>
   <p><b>这是辅助提醒，不是医生或教练。</b>任何动作出现疼痛，特别是膝盖、腰、肩，请立刻停下。有慢性病、关节问题或术后的，请先问医生或康复治疗师。</p>
@@ -179,7 +191,17 @@ let BASE={};try{BASE=JSON.parse(localStorage.getItem(BKEY)||'{}')||{}}catch(e){B
 const saveBase=()=>{try{localStorage.setItem(BKEY,JSON.stringify(BASE))}catch(e){}};
 
 let exKey='squat',lm=null,running=false,mode=null,facing='user',stream=null,voiceOn=true,wake=null,S=null,said={};
-function resetState(){S=new Session(exKey,BASE,new Date().toLocaleDateString());said={};$('n').textContent=EX[exKey].hold?'0:00':'0';$('cal').textContent='录制我的标准动作';renderLog();setCue('准备好了就开始','')}
+function resetState(){saveHist();S=new Session(exKey,BASE,new Date().toLocaleDateString());said={};$('n').textContent=EX[exKey].hold?'0:00':'0';renderLog();setCue('准备好了就开始','')}
+/* practice history, kept on this phone */
+const HKEY='posecoach_hist_v1';
+const loadHist=()=>{try{return JSON.parse(localStorage.getItem(HKEY)||'[]')||[]}catch(e){return []}};
+function saveHist(){
+  if(!S||S.saved)return;const hold=EX[S.exKey].hold;if(hold?S.goodHold<5:!S.n)return;S.saved=true;
+  const h=loadHist();h.unshift({d:new Date().toLocaleString(),ex:EX[S.exKey].name,n:S.n,warn:S.reps.filter(r=>r.alerts.length).length,good:Math.round(S.goodHold),all:Math.round(S.hold),hold});
+  try{localStorage.setItem(HKEY,JSON.stringify(h.slice(0,200)))}catch(e){}renderHist();
+}
+function renderHist(){const h=loadHist();$('hist').innerHTML=h.length?h.slice(0,10).map(x=>`<li>${x.d} · ${x.ex} · ${x.hold?`撑住 ${fmt(x.good)}`:`${x.n} 次，被提醒 ${x.warn} 次`}</li>`).join(''):'<li>还没有记录。每次练完会自动存在这台手机里。</li>'}
+addEventListener('pagehide',()=>saveHist());
 
 function say(t,key,gap=4000){
   if(!voiceOn||!('speechSynthesis' in window))return;
@@ -202,7 +224,7 @@ function analyze(res,now){
   if(o.meter)$('meter').textContent=meterText(o.meter);
   if(o.cue)setCue(o.cue,o.cls);
   if(o.say)say(...o.say);
-  if(o.calDone){saveBase();$('cal').textContent='重新录制标准动作';renderGuide()}
+  if(o.calDone){saveBase();renderGuide()}
   if(EX[exKey].hold)$('n').textContent=fmt(S.goodHold);else if(o.rep)$('n').textContent=S.n;
   if(o.changed)renderLog();
 }
@@ -239,18 +261,18 @@ function loop(){
   requestAnimationFrame(loop);
 }
 function show(){$('empty').hidden=true;cv.classList.remove('off');$('hud').hidden=false}
-function stopAll(){running=false;stopRec();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.pause();try{wake&&wake.release()}catch(e){}}
+function stopAll(){saveHist();running=false;$('cam').textContent='开始';stopRec();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.pause();try{wake&&wake.release()}catch(e){}}
 
 async function startCam(){
   unlockVoice();
   if(!lm){$('status').textContent='模型还在加载，请稍等几秒再点。';return}
   stopAll();
   try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:false})}
-  catch(e){$('status').textContent='打不开摄像头（'+(e&&e.name||'未知原因')+'）。如果是在 Claude 的预览里打开的，这里不允许用摄像头，请用独立网址打开，或先用「上传视频」。也请检查浏览器的摄像头权限。';return}
+  catch(e){$('status').textContent='打不开摄像头（'+(e&&e.name||'未知原因')+'）。如果是在 Claude 的预览里打开的，这里不允许用摄像头，请用独立网址打开，或在「更多」里分析视频。也请检查浏览器的摄像头权限。';return}
   video.srcObject=stream;video.removeAttribute('src');mode='cam';await video.play();
   $('flip').disabled=false;$('recBtn').disabled=!window.MediaRecorder;$('vctl').classList.remove('on');show();resetState();
   try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
-  $('status').textContent='摄像头已打开。按左下「摆放方法」放好手机，退后到全身入镜。';
+  $('status').textContent='放好手机，退后到全身都在画面里。';$('cam').textContent='结束';
   running=true;loop();
 }
 function startFile(f){
@@ -293,8 +315,9 @@ function renderGuide(){
   $('guide').innerHTML=`<h2>${E.name}：手机怎么放</h2><ul>${I.setup.map(s=>`<li>${s}</li>`).join('')}</ul>
   <h3>会检查什么</h3><ul>${I.checks.map(s=>`<li>${s}</li>`).join('')}</ul><p class="muted">${I.cant}</p>
   <h3>我的标准动作</h3><ul id="base">${bl}</ul>
-  <p class="muted">${E.hold?`点「录制我的标准动作」，在教练确认姿势正确后保持 ${CAL_SEC} 秒。`:`点「录制我的标准动作」，在教练确认下做 ${CAL_N} 次标准动作。`}没录之前只用保守的通用值，只提醒很明显的问题。标准存在这台手机的浏览器里。</p>
+  <p class="muted">${E.hold?`点「录制标准」，在教练确认姿势正确后保持 ${CAL_SEC} 秒。`:`点「录制标准」，在教练确认下做 ${CAL_N} 次标准动作。`}没录之前只用保守的通用值，只提醒很明显的问题。标准存在这台手机的浏览器里。</p>
   <details><summary class="muted">备份 / 换手机：导出或导入标准</summary><textarea id="bjson" aria-label="标准数据"></textarea><div class="row"><button class="sm" id="bexp">显示当前标准</button><button class="sm" id="bimp">导入上面的标准</button><button class="sm" id="bcopy">复制</button></div></details>`;
+  $('calHint').hidden=keys.some(([k])=>BASE[k]);
   $('emptyTip').innerHTML=I.setup[0];$('unit').textContent=E.hold?'姿势正确的时间':'次';
 }
 function renderLog(){
@@ -321,26 +344,27 @@ function csv(){
 }
 
 $('ex').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;exKey=k;renderTabs();renderGuide();resetState()});
-$('cam').addEventListener('click',startCam);
+$('cam').addEventListener('click',()=>{if(running&&mode==='cam'){stopAll();resetState();$('status').textContent='已结束，记录已保存。'}else startCam()});
 $('flip').addEventListener('click',()=>{facing=facing==='user'?'environment':'user';startCam()});
 $('up').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)startFile(f);e.target.value=''});
 $('voice').addEventListener('click',()=>{voiceOn=!voiceOn;$('voice').setAttribute('aria-pressed',voiceOn);$('voice').textContent='语音：'+(voiceOn?'开':'关');if(!voiceOn)try{speechSynthesis.cancel()}catch(e){}});
 $('reset').addEventListener('click',()=>{resetState();if(mode==='file'){video.currentTime=0;video.play();$('play').textContent='暂停'}});
-$('cal').addEventListener('click',()=>{
+async function calibrate(){
   unlockVoice();
-  if(S.cal){S.cancelCal();$('cal').textContent='录制我的标准动作';setCue('已取消录制','');return}
-  if(!running){$('status').textContent='先打开摄像头（或上传视频），再点「录制我的标准动作」。';return}
-  S.startCal(performance.now());$('cal').textContent='取消录制';
+  if(S.cal){S.cancelCal();setCue('已取消录制','');return}
+  if(!running){await startCam();if(!running)return}
+  S.startCal(performance.now());
   const msg=EX[exKey].hold?`开始录制标准：在教练确认下保持 ${CAL_SEC} 秒`:`开始录制标准：在教练确认下做 ${CAL_N} 次标准动作`;
   setCue(msg,'cal');say(msg);
-});
+}
+$('cal').addEventListener('click',calibrate);$('recal').addEventListener('click',()=>{$('more').open=false;calibrate()});
 $('recBtn').addEventListener('click',()=>rec?stopRec():startRec());
 $('play').addEventListener('click',()=>{if(video.paused||video.ended){if(video.ended)resetState();video.play();$('play').textContent='暂停'}else{video.pause();$('play').textContent='继续'}});
 $('seek').addEventListener('input',e=>{if(video.duration)video.currentTime=video.duration*e.target.value/1000});
 $('rate').addEventListener('click',()=>{video.playbackRate=video.playbackRate===1?0.5:1;$('rate').textContent='速度 '+(video.playbackRate===1?'1×':'0.5×')});
 $('reps').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const r=S.reps.find(x=>x.i===+b.dataset.i);if(!r)return;r.coach=r.coach===b.dataset.c?null:b.dataset.c;renderLog()});
-$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv().map(r=>r.join('\t')).join('\n'));$('copy').textContent='已复制，可粘贴到表格'}catch(e){$('copy').textContent='复制失败'}setTimeout(()=>$('copy').textContent='复制记录（表格）',2500)});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv().map(r=>r.join('\t')).join('\n'));$('copy').textContent='已复制，可粘贴到表格'}catch(e){$('copy').textContent='复制失败'}setTimeout(()=>$('copy').textContent='复制记录',2500)});
 $('dl').addEventListener('click',()=>{const t='\ufeff'+csv().map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='练习记录.csv';document.body.append(a);a.click();a.remove()});
 $('guide').addEventListener('click',async e=>{
   const c=e.target.closest('[data-clear]');if(c){delete BASE[c.dataset.clear];saveBase();renderGuide();return}
@@ -349,7 +373,7 @@ $('guide').addEventListener('click',async e=>{
   if(e.target.id==='bcopy'){try{await navigator.clipboard.writeText($('bjson').value||JSON.stringify(BASE));e.target.textContent='已复制'}catch(err){}}
 });
 
-renderTabs();renderGuide();resetState();
+renderTabs();renderGuide();resetState();renderHist();
 window.__pc={get S(){return S},get BASE(){return BASE}};
 
 /* model load */
@@ -363,7 +387,7 @@ window.__pc={get S(){return S},get BASE(){return BASE}};
     const fs=await FilesetResolver.forVisionTasks(new URL('wasm',location.href).href);
     const opt=d=>({baseOptions:{modelAssetBuffer:buf,delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:0.5,minPosePresenceConfidence:0.5,minTrackingConfidence:0.5});
     try{lm=await PoseLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){lm=await PoseLandmarker.createFromOptions(fs,opt('CPU'))}
-    $('status').textContent='准备好了。选动作，打开摄像头，第一次用先「录制我的标准动作」。';
+    $('status').textContent='';
   }catch(e){console.error(e);$('status').textContent='模型加载失败：'+(e.message||e)+'。请刷新重试。'}
 })();
 }
