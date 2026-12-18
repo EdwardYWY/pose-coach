@@ -1,0 +1,180 @@
+// Exercise analysis shared by the page and the offline test harness.
+// Input: MediaPipe-style landmarks (33 points, x/y normalised, optional visibility).
+// No DOM access here.
+
+const D = 180 / Math.PI;
+export const ang = (a, b, c) => { const x1 = a.x - b.x, y1 = a.y - b.y, x2 = c.x - b.x, y2 = c.y - b.y, d = Math.hypot(x1, y1) * Math.hypot(x2, y2) || 1; return Math.acos(Math.max(-1, Math.min(1, (x1 * x2 + y1 * y2) / d))) * D };
+export const fromVert = (lo, hi) => Math.atan2(Math.abs(hi.x - lo.x), Math.abs(hi.y - lo.y)) * D;
+const cross = (a, b, p) => (b.x - a.x) * (p.y - a.y) - (b.y - a.y) * (p.x - a.x);
+const mid = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, v: Math.min(a.v, b.v) });
+const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const IDX = { sh: [11, 12], el: [13, 14], wr: [15, 16], hip: [23, 24], kn: [25, 26], an: [27, 28] };
+
+export function body(lm, W, H) {
+  const p = i => ({ x: lm[i].x * W, y: lm[i].y * H, v: lm[i].visibility ?? 1 });
+  const L = {}, R = {};
+  for (const k in IDX) { L[k] = p(IDX[k][0]); R[k] = p(IDX[k][1]) }
+  const vis = s => ['sh', 'hip', 'kn', 'an'].reduce((t, k) => t + s[k].v, 0);
+  const S = vis(L) >= vis(R) ? L : R;
+  const shM = mid(L.sh, R.sh), hipM = mid(L.hip, R.hip);
+  const ratio = dist(L.sh, R.sh) / (dist(shM, hipM) || 1);
+  return { L, R, S, shM, hipM, view: ratio > 0.55 ? 'front' : ratio < 0.42 ? 'side' : 'angled' };
+}
+
+export const PLANK = { tol: 15, cap: 25, holdMs: 350, stableMs: 500, stableRange: 12 };
+export const TOL = 15, CAL_N = 5, CAL_SEC = 10;
+// rep thresholds on k: [back to start, rep started, must reach]. Front view k is a hip-height scale, not an angle.
+export const CFG = { side: [155, 138, 125], front: [165, 155, 150], MIN_MS: 600 };
+
+export const EX = {
+  squat: {
+    name: '深蹲', need: ['hip', 'kn', 'an', 'sh'],
+    key: b => b.view === 'front' ? 'squat_front' : 'squat_side',
+    feats(b, st) {
+      if (b.view === 'front') {
+        const h = mid(b.L.an, b.R.an).y - b.hipM.y; st.hmax = Math.max(h, (st.hmax || h) * 0.9985);
+        const ad = Math.abs(b.L.an.x - b.R.an.x);
+        return { k: 180 * Math.min(1, h / st.hmax), v: ad > 0 ? Math.abs(b.L.kn.x - b.R.kn.x) / ad : null }
+      }
+      return { k: ang(b.S.hip, b.S.kn, b.S.an), t: fromVert(b.S.hip, b.S.sh), s: fromVert(b.S.an, b.S.kn) }
+    },
+    live(f, base) {
+      if (f.t != null) { const lim = base?.t ? base.t.m + Math.max(TOL, 2 * base.t.s) : 50; if (f.t > lim) return ['lean', '上身往前倾太多，胸口抬起来'] }
+      // knees travelling forward: only against the person's own reference (not a universal error)
+      if (f.s != null && base?.s) { if (f.s > base.s.m + Math.max(TOL, 2 * base.s.s)) return ['kneefwd', '膝盖比你的标准更往前了，臀部往后坐'] }
+      if (f.v != null) { const lim = base?.v ? base.v.m - Math.max(0.15, 2 * base.v.s) : 0.75; if (f.v < lim) return ['valgus', '膝盖往里扣了，对准脚尖方向'] }
+      return null
+    }
+  },
+  lunge: {
+    name: '弓步蹲', need: ['hip', 'kn', 'an', 'sh'],
+    key: () => 'lunge',
+    feats(b) { return { k: Math.min(ang(b.L.hip, b.L.kn, b.L.an), ang(b.R.hip, b.R.kn, b.R.an)), t: fromVert(b.hipM, b.shM) } },
+    live(f, base) { const lim = base?.t ? base.t.m + Math.max(TOL, 2 * base.t.s) : 28; return f.t > lim ? ['lean', '上身挺直，不要往前趴'] : null }
+  },
+  plank: {
+    name: '平板支撑', hold: true, need: ['sh', 'el', 'hip'],
+    key: () => 'plank',
+    feats(b) {
+      const end = ang(b.S.hip, b.S.kn, b.S.an) < 135 ? b.S.kn : b.S.an;
+      const dev = 180 - ang(b.S.sh, b.S.hip, end);
+      const sag = Math.sign(cross(b.S.sh, end, b.S.hip)) === Math.sign(cross(b.S.sh, end, b.S.el));
+      return { d: sag ? dev : -dev, flat: fromVert(b.S.sh, end) > 45 }
+    },
+    // A universal "straight line" does not work: in EC3D the correct plank of different people
+    // ranged from -19 to -48 degrees on this measure. So posture alerts need the personal reference.
+    live(f, base) {
+      if (!base?.d) return null;
+      const m = base.d.m, tol = Math.max(PLANK.tol, Math.min(PLANK.cap, 2 * base.d.s));
+      if (f.d > m + tol) return ['sag', '塌腰了，肚子收紧，屁股夹紧']; if (f.d < m - tol) return ['pike', '背拱起来或屁股太高了，放平成一条直线']; return null
+    }
+  }
+};
+
+export const robust = a => { const s = [...a].sort((x, y) => x - y), q = p => s[Math.floor(p * (s.length - 1))]; return { m: q(0.5), s: (q(0.75) - q(0.25)) / 1.35 } };
+export const stat = a => { const m = a.reduce((s, x) => s + x, 0) / a.length; return { m, s: Math.sqrt(a.reduce((s, x) => s + (x - m) ** 2, 0) / Math.max(1, a.length - 1)) } };
+
+// One exercise session. step() returns what the page should show/say; the page owns UI and voice.
+export class Session {
+  constructor(exKey, BASE, today = '') {
+    this.exKey = exKey; this.E = EX[exKey]; this.BASE = BASE; this.today = today;
+    this.n = 0; this.phase = 'rest'; this.rep = null; this.reps = []; this.k = null; this.st = {};
+    this.hold = 0; this.goodHold = 0; this.badSec = 0; this.lastT = 0; this.nextSay = 10;
+    this.fault = null; this.faultT = 0; this.missT = 0; this.viewT = 0; this.lastSeen = 0; this.cal = null; this.live = null;
+  }
+  startCal(now) { this.cal = { reps: [], frames: [], start: now } }
+  cancelCal() { this.cal = null }
+
+  // pose: 33 landmarks or null. Returns {cue,cls,say,meter,changed}
+  step(pose, W, H, now) {
+    const E = this.E, o = { cue: null, cls: '', say: null, meter: null, changed: false };
+    if (!pose) { if (now - this.lastSeen > 1200) { o.cue = '看不到人，请站进画面里'; o.cls = 'bad'; o.say = ['请站进画面里', 'none', 6000] } this.live = null; return o }
+    this.lastSeen = now;
+    const b = body(pose, W, H);
+    if (E.need.some(k => b.S[k].v < 0.5)) { this.missT = this.missT || now; if (now - this.missT > 1000) { o.cue = '请离远一点，让全身都在画面里'; o.cls = 'bad'; o.say = [o.cue, 'miss', 7000] } this.live = null; return o }
+    this.missT = 0;
+    if (this.exKey !== 'squat' && b.view === 'front') { this.viewT = this.viewT || now; if (now - this.viewT > 1500) { o.cue = '请侧身对着镜头（从侧面拍）'; o.cls = 'bad'; o.say = ['请侧身对着镜头', 'view', 8000] } this.live = null; return o }
+    this.viewT = 0;
+    const key = E.key(b), base = this.BASE[key], f = E.feats(b, this.st);
+    o.meter = { f, view: b.view, base: !!base };
+    o.view = b.view;
+    if (E.hold) {
+      (this.db ||= []).push(f.d); if (this.db.length > 7) this.db.shift();
+      f.d = [...this.db].sort((a, b) => a - b)[this.db.length >> 1];
+      // "holding" = body line steady for PLANK.stableMs; getting down / up is ignored
+      (this.dh ||= []).push([now, f.d]); while (this.dh.length && now - this.dh[0][0] > PLANK.stableMs) this.dh.shift();
+      const ds = this.dh.map(x => x[1]);
+      f.stable = this.dh.length > 3 && now - this.dh[0][0] > PLANK.stableMs * 0.8 && Math.max(...ds) - Math.min(...ds) < PLANK.stableRange;
+      return this.plank(f, now, key, base, o);
+    }
+
+    // median of the last 5 frames removes single-frame detection spikes, then light smoothing
+    (this.kb ||= []).push(f.k); if (this.kb.length > 5) this.kb.shift();
+    const med = [...this.kb].sort((a, b) => a - b)[this.kb.length >> 1];
+    this.k = this.k == null ? med : this.k * 0.5 + med * 0.5; const k = this.k;
+    this.live = null;
+    if (this.phase === 'move' && !this.cal) {
+      const r = E.live(f, base);
+      if (r) {
+        if (!this.fault || this.fault[0] !== r[0]) { this.fault = r; this.faultT = now }
+        else if (now - this.faultT > 350) { this.live = r; this.rep.f.add(r[1]); this.rep.ids.add(r[0]); o.cue = r[1]; o.cls = 'bad'; o.say = [r[1], r[0], 5000] }
+      } else this.fault = null
+    } else this.fault = null;
+
+    const [REST, MOVE, DEEP] = f.v !== undefined && this.exKey === 'squat' && key === 'squat_front' ? CFG.front : CFG.side, MIN_MS = CFG.MIN_MS;
+    if (this.phase === 'rest' && k < MOVE) { this.phase = 'move'; this.rep = { k, t: f.t, s: f.s, v: f.v, f: new Set(), ids: new Set(), key, t0: now } }
+    else if (this.phase === 'move') {
+      const r = this.rep;
+      if (k < r.k) r.k = k;
+      if (f.t != null) r.t = Math.max(r.t ?? 0, f.t);
+      if (f.s != null) r.s = Math.max(r.s ?? 0, f.s);
+      if (f.v != null) r.v = Math.min(r.v ?? 9, f.v);
+      if (k > REST) {
+        // a real rep lasts at least MIN_MS and goes clearly below the start threshold
+        if (now - r.t0 >= MIN_MS && r.k < DEEP) this.finishRep(r, base, o, now); else { this.phase = 'rest'; this.rep = null }
+      }
+    } else if (!this.live && this.n === 0 && !this.cal) o.cue = base ? '开始做动作吧（对比你的标准）' : '开始做动作吧。建议先录制你的标准动作';
+    return o;
+  }
+
+  finishRep(r, base, o, now = 0) {
+    this.phase = 'rest'; this.rep = null; o.changed = true;
+    if (this.cal) {
+      this.cal.reps.push(r);
+      if (this.cal.reps.length >= CAL_N) {
+        const R = this.cal.reps, st = a => a.length ? stat(a) : null;
+        this.BASE[r.key] = { k: st(R.map(x => x.k)), t: st(R.filter(x => x.t != null).map(x => x.t)), s: st(R.filter(x => x.s != null).map(x => x.s)), v: st(R.filter(x => x.v != null).map(x => x.v)), n: R.length, date: this.today };
+        this.cal = null; this.calEndMs = now; o.calDone = r.key; o.cue = '标准动作录好了！之后每次都和它比'; o.cls = 'good'; o.say = ['标准动作录好了', null];
+      } else { o.cue = `标准录制中 ${this.cal.reps.length}/${CAL_N}，继续`; o.cls = 'cal'; o.say = [String(this.cal.reps.length), null] }
+      return;
+    }
+    const info = [];
+    if (base?.k) { const d = r.k - base.k.m; if (d > 20) info.push('比标准浅'); else if (d < -20) info.push('比标准深') }
+    this.n++;
+    const alerts = [...r.f];
+    const rec = { i: this.n, k: r.k, t: r.t, s: r.s, v: r.v, alerts, ids: [...r.ids], info, coach: null, base: !!base, view: r.key === 'squat_front' ? '正面' : '侧面' };
+    this.reps.unshift(rec); o.rep = rec;
+    if (alerts.length) { o.cue = `第 ${this.n} 次：${alerts[0]}`; o.cls = 'bad'; o.say = [`${this.n}，${alerts[0]}`, null] }
+    else { o.cue = `第 ${this.n} 次` + (info.length ? `（${info[0]}）` : ''); o.cls = 'good'; o.say = [this.n % 5 === 0 ? `${this.n}个，很好` : String(this.n), null] }
+  }
+
+  plank(f, now, key, base, o) {
+    const dt = this.lastT ? Math.min(0.2, (now - this.lastT) / 1000) : 0; this.lastT = now;
+    this.live = null;
+    if (!f.flat || !f.stable) { this.fault = null; if (!this.cal) o.cue = f.flat ? '撑稳了就开始计时' : '趴下撑好后开始计时'; return o }
+    if (this.cal) {
+      this.cal.frames.push(f.d); const sec = (now - this.cal.start) / 1000;
+      o.cue = `标准录制中：保持 ${Math.max(0, Math.ceil(CAL_SEC - sec))} 秒`; o.cls = 'cal';
+      if (sec >= CAL_SEC) { this.BASE[key] = { d: robust(this.cal.frames), n: this.cal.frames.length, date: this.today }; this.cal = null; this.calEndMs = now; o.calDone = key; o.cue = '标准姿势录好了！'; o.cls = 'good'; o.say = ['标准姿势录好了', null] }
+      return o
+    }
+    this.hold += dt;
+    const r = EX.plank.live(f, base);
+    if (r) { if (!this.fault || this.fault[0] !== r[0]) { this.fault = r; this.faultT = now } } else this.fault = null;
+    if (!base) { this.goodHold += dt; o.cue = '计时中。录制标准姿势后才会提醒塌腰/拱背'; o.cls = ''; if (this.goodHold >= this.nextSay) { o.say = [`${this.nextSay}秒`, null]; this.nextSay += 10; o.changed = true } return o }
+    if (this.fault && now - this.faultT > PLANK.holdMs) { this.live = this.fault; o.cue = this.fault[1]; o.cls = 'bad'; o.say = [this.fault[1], this.fault[0], 5000]; this.badSec += dt; this.lastBad = this.fault[1] }
+    else { this.goodHold += dt; o.cue = '很好，保持住'; o.cls = 'good' }
+    if (this.goodHold >= this.nextSay) { o.say = [`${this.nextSay}秒`, null]; this.nextSay += 10; o.changed = true }
+    return o
+  }
+}

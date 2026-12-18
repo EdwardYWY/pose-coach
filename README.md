@@ -1,0 +1,12 @@
+# 健身动作实时提醒（网页版）
+
+- `site/`：网页本体。`index.html` 页面，`coach.js` 判断逻辑（网页和测试共用），MediaPipe 模型与运行库。
+- `test/`：离线测试。用 EC3D 数据集（ACCV 2022）的真实 OpenPose 检测结果与专家标注，直接调用 `site/coach.js`。
+
+## 重新跑测试
+1. 下载 EC3D 原始数据（作者 Google Drive，见 github.com/Jacoo-Zhao/3D-Pose-Based-Feedback-For-Physical-Exercises）：`data.pickle`、`data_3D.pickle`
+2. `python3 -I test/convert_ec3d.py data.pickle data_3D.pickle ec3d.json`
+3. `node test/eval_ec3d.js ec3d.json && node test/summarize.js test`
+4. `node test/eval_plank.js ec3d.json test`
+
+调参只用了 Hugues、Sena 两人（dev）；Vidit、Isinsu（test）只用于最终检验。结果见 `test/RESULTS_test.txt`。

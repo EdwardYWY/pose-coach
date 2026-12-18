@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>健身动作教练</title>
+<meta name="claude:search" content="A Chinese phone-camera exercise form helper for squats, lunges and planks. On-device pose detection draws a skeleton, counts reps and compares each rep with the person's own coach-approved reference reps, speaking an alert only on large deviations. A coach can mark each rep right or wrong to measure how often the alerts are correct. Similar to an AI personal trainer or rehab exercise monitor.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a1b);--ink:light-dark(#14201f,#eef3f1);--soft:light-dark(#56635f,#a5b3b0);--line:light-dark(#dfe6e4,#25393a);--card:light-dark(#f2f6f5,#152425);--acc:#ff5a36;--ok:#1fb57a;--deep:#0b1516}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+.scroll{overflow-x:auto}
+main{max-width:1100px;margin:0 auto;padding:0 16px 40px}
+header{padding:18px 0 8px}
+h1{font-size:clamp(28px,6vw,44px);line-height:1.05;margin:0 0 6px;font-weight:900}
+header p{margin:0;color:var(--soft);max-width:62ch}
+#ex{display:flex;gap:8px;padding:10px 0 12px}
+#ex button{flex:none}
+button{font:inherit;font-size:16px;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+button.sm{min-height:36px;padding:4px 12px;font-size:14px}
+button:disabled{opacity:.45;cursor:default}
+#stage{position:relative;background:var(--deep);border-radius:18px;overflow:hidden;min-height:min(60vh,540px);display:grid;place-items:center;color:#eef3f1}
+#cv{display:block;max-width:100%;max-height:74vh;width:auto;height:auto}
+#cv.off{display:none}
+#hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:12px}
+#top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#count{background:rgba(11,21,22,.74);border-radius:14px;padding:4px 14px;line-height:1}
+#count b{font-size:clamp(44px,12vw,76px);font-weight:900;display:block}
+#count span{font-size:14px;color:#a5b3b0}
+#meter{background:rgba(11,21,22,.74);border-radius:12px;padding:8px 12px;font-size:14px;text-align:right;white-space:pre-line}
+#cue{align-self:center;max-width:94%;background:rgba(11,21,22,.82);border-radius:14px;padding:10px 16px;font-size:clamp(18px,4.6vw,26px);font-weight:700;text-align:center;border-left:6px solid #5b6866}
+#cue.bad{border-color:var(--acc);background:rgba(160,40,20,.88)}
+#cue.good{border-color:var(--ok)}
+#cue.cal{border-color:#4aa8ff;background:rgba(20,60,110,.88)}
+#empty{padding:28px 20px;text-align:center;max-width:520px}
+#empty svg{width:min(320px,80%);height:auto;margin-bottom:8px}
+#empty p{margin:6px 0;color:#c9d4d2}
+#ctl{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0 4px}
+#vctl{display:none;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0 0}
+#vctl.on{display:flex}
+#seek{flex:1 1 200px;accent-color:var(--acc);height:44px}
+#status{color:var(--soft);font-size:14px;margin:8px 0;min-height:1.5em}
+#rec a{color:var(--acc);font-weight:700}
+.bar{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px;max-width:420px}
+.bar i{display:block;height:100%;background:var(--acc);width:0}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:16px;margin-top:12px}
+section.card{background:var(--card);border-radius:16px;padding:16px 18px}
+h2{font-size:21px;margin:0 0 8px;line-height:1.2}
+h3{font-size:16px;margin:14px 0 4px}
+ul{margin:4px 0;padding-left:1.2em}
+li{margin:3px 0}
+.muted{color:var(--soft);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+#sum{display:flex;gap:20px;flex-wrap:wrap;margin-bottom:8px}
+#sum div b{display:block;font-size:30px;font-weight:900;line-height:1.1}
+#sum div span{font-size:13px;color:var(--soft)}
+#reps{padding:0;margin:0}
+#reps li{list-style:none;padding:10px 0;border-top:1px solid var(--line)}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;margin:2px 4px 0 0;background:light-dark(#ffe3da,#4a2219);color:light-dark(#a3290d,#ffb7a3)}
+.tag.ok{background:light-dark(#d9f5e9,#143d2c);color:light-dark(#0d6b45,#8be3bb)}
+.tag.info{background:light-dark(#e6eef7,#1c2d40);color:light-dark(#24507a,#a9cdf2)}
+.coach{display:inline-flex;gap:6px;margin-left:6px;vertical-align:middle}
+.coach button[aria-pressed=true].no{background:#b8321b;border-color:#b8321b}
+.coach button[aria-pressed=true].yes{background:var(--ok);border-color:var(--ok)}
+#acc{margin-top:10px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:14px}
+#base{font-size:14px}
+textarea{width:100%;font:13px/1.4 ui-monospace,monospace;min-height:80px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px}
+details{margin-top:10px}
+summary{cursor:pointer;min-height:32px}
+footer{margin-top:20px;font-size:14px;color:var(--soft)}
+footer a{color:inherit}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<h1>健身动作实时提醒</h1>
+<p>摄像头识别全身关节，数次数。先在教练确认下录几次<b>你自己的标准动作</b>，之后每一次都和它比，偏差明显时才用语音提醒。全部在手机里计算，视频不上传。</p>
+</header>
+
+<nav id="ex" class="scroll" aria-label="选择动作"></nav>
+
+<section id="stage" aria-label="画面">
+  <canvas id="cv" class="off"></canvas>
+  <div id="empty">
+    <svg viewBox="0 0 320 170" aria-hidden="true"><rect x="0" y="150" width="320" height="4" rx="2" fill="#2f4a4b"/><rect x="18" y="58" width="44" height="78" rx="8" fill="none" stroke="#ff5a36" stroke-width="4"/><circle cx="40" cy="126" r="4" fill="#ff5a36"/><path d="M62 97 L180 60 M62 97 L180 140" stroke="#ff5a36" stroke-width="2" stroke-dasharray="5 5"/><circle cx="232" cy="38" r="11" fill="#eef3f1"/><path d="M232 50 L226 92 L200 100 L214 150 M226 92 L250 118 L246 150 M230 62 L254 76" stroke="#eef3f1" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" fill="none"/><text x="40" y="44" fill="#a5b3b0" font-size="13" text-anchor="middle">手机竖放</text><text x="120" y="168" fill="#a5b3b0" font-size="12" text-anchor="middle">侧面 2–3 米，与腰同高</text></svg>
+    <p id="emptyTip"></p>
+    <p class="muted">按下面「打开摄像头」开始，或「上传视频」分析拍好的视频</p>
+  </div>
+  <div id="hud" hidden>
+    <div id="top"><div id="count"><b id="n">0</b><span id="unit">次</span></div><div id="meter"></div></div>
+    <div id="cue">准备好了就开始</div>
+  </div>
+</section>
+
+<div id="ctl">
+  <button id="cam" class="main">打开摄像头</button>
+  <button id="flip" disabled>切换前/后镜头</button>
+  <button id="up">上传视频</button>
+  <input id="file" type="file" accept="video/*" hidden>
+  <button id="cal">录制我的标准动作</button>
+  <button id="voice" aria-pressed="true">语音：开</button>
+  <button id="recBtn" disabled>录像给教练看</button>
+  <button id="reset">清零</button>
+</div>
+<div id="vctl"><button id="play">暂停</button><input id="seek" type="range" min="0" max="1000" value="0" aria-label="视频进度"><button id="rate">速度 1×</button></div>
+<p id="status">正在加载 AI 模型…<span class="bar"><i id="prog"></i></span></p>
+<p id="rec" class="muted"></p>
+
+<div class="cols">
+  <section class="card" id="guide"></section>
+  <section class="card">
+    <h2>本组记录</h2>
+    <div id="sum"></div>
+    <ul id="reps"></ul>
+    <div id="acc" hidden></div>
+    <div class="row"><button id="copy" class="sm">复制记录（表格）</button><button id="dl" class="sm">下载记录 CSV</button></div>
+  </section>
+</div>
+
+<section class="card" style="margin-top:16px">
+  <h2>它凭什么这样判断，测过多准</h2>
+  <ul>
+    <li><b>关节识别</b>用 Google MediaPipe BlazePose。研究测得膝关节角度误差约 9–15°，所以只在偏差<b>超过 15°</b>时才提醒。</li>
+    <li><b>和自己比</b>：先由教练确认你的标准动作，再比偏离多少。测试数据里，不同人"正确"的平板支撑角度能差 30°，用统一标准必然误报。</li>
+    <li><b>测试</b>：用 EC3D 公开数据集（ACCV 2022，4 人，专家标注对错，真实检测器识别的关节点）测试。只用其中 2 人调参数，另 2 人留作检验。下面是留作检验的 2 人的结果：</li>
+  </ul>
+  <div class="scroll"><table style="border-collapse:collapse;font-size:14px;min-width:480px">
+    <tr><th style="text-align:left;padding:4px 8px">检查项</th><th style="padding:4px 8px">正确动作被误报</th><th style="padding:4px 8px">有问题被报出</th></tr>
+    <tr><td style="padding:4px 8px">数次数（侧面拍）</td><td colspan="2" style="padding:4px 8px">深蹲 69 次数出 69 次，弓步 63 次数出 63 次</td></tr>
+    <tr><td style="padding:4px 8px">深蹲 膝盖内扣（正面拍）</td><td style="padding:4px 8px">0%</td><td style="padding:4px 8px">约 6 成</td></tr>
+    <tr><td style="padding:4px 8px">深蹲 膝盖比标准更往前</td><td style="padding:4px 8px">0%</td><td style="padding:4px 8px">约 7 成</td></tr>
+    <tr><td style="padding:4px 8px">深蹲/弓步 比标准浅</td><td style="padding:4px 8px">0–4%</td><td style="padding:4px 8px">5–6 成</td></tr>
+    <tr><td style="padding:4px 8px">平板 塌腰 / 拱背</td><td style="padding:4px 8px">0%</td><td style="padding:4px 8px">约 5–6 成</td></tr>
+    <tr><td style="padding:4px 8px">深蹲/弓步 上身前倾</td><td style="padding:4px 8px">0–2%</td><td style="padding:4px 8px">数据里没有这一类，<b>未验证</b></td></tr>
+  </table></div>
+  <p class="muted">意思是：它很少乱报，但大约一半的问题会漏掉。所以它只能当提醒，不能代替教练。测试对象是年轻人，换成中老年人要重新核对，可以用每次动作后面的"教练：对 / 有问题"按钮累积自己的数据。不检查腰部反弓（看不到脊柱）。</p>
+  <p class="muted">参考：BlazePose（Bazarevsky 2020）；JMIR 2026 BlazePose 与量角器对比；EC3D（Zhao 等 ACCV 2022）；Pose Trainer（Chen &amp; Yang 2018）；PoseRAC（2023）；FormCoach（2025）；老年人深蹲技术观点 PMC11587132。</p>
+</section>
+
+<footer>
+  <p><b>这是辅助提醒，不是医生或教练。</b>任何动作出现疼痛，特别是膝盖、腰、肩，请立刻停下。有慢性病、关节问题或术后的，请先问医生或康复治疗师。</p>
+</footer>
+</main>
+
+<script type="module">
+import {FilesetResolver, PoseLandmarker} from './vision_bundle.mjs';
+import {EX, Session, CAL_N, CAL_SEC} from './coach.js';
+{
+const $=id=>document.getElementById(id);
+const cv=$('cv'),ctx=cv.getContext('2d');
+const video=document.createElement('video');
+video.playsInline=true;video.muted=true;video.setAttribute('playsinline','');
+const r0=x=>Math.round(x);
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+
+/* text shown on each exercise's guide card */
+const INFO={
+squat:{setup:['手机竖放在身体<b>正侧面</b> 2–3 米，高度约在腰部。侧面最准，能查上身前倾。','想查膝盖内扣，再<b>正对</b>镜头做一组（正面要单独录一次标准动作）。','从头到脚都在画面里，穿贴身的衣服，光线充足。'],
+  checks:['次数','下蹲深度：和你的标准比，只记录不报警','膝盖内扣（正面拍）：两膝间距明显变窄时语音提醒','膝盖比标准更往前顶（侧面拍，录了标准才查）','上身前倾（侧面拍）：只报非常明显的；这一项还没找到数据验证'],
+  cant:'不检查：腰部反弓或弓背（看不到脊柱）、脚跟离地、膝盖朝向细节。'},
+lunge:{setup:['手机竖放在身体<b>正侧面</b> 2–3 米，高度约在腰部。','原地前后弓步或后撤步都可以，可以扶着椅背。'],
+  checks:['次数','下蹲深度（前腿膝角）：和你的标准比，只记录','上身前倾：比标准多前倾超过 15° 时语音提醒'],
+  cant:'不检查：膝盖左右晃、骨盆歪（要正面看）、膝盖是否超过脚尖。'},
+plank:{setup:['手机放在身体<b>正侧面</b>的地上或矮凳上，离 2 米左右。','手肘撑或直臂撑都可以，跪姿也可以。'],
+  checks:['撑稳后才开始计时','塌腰 / 拱背或撅臀：和你的标准比偏差超过 15° 时语音提醒。<b>必须先录标准</b>，没录只计时'],
+  cant:'不检查：耸肩、含胸弓背、骨盆左右歪、头的位置。'}};
+
+/* personal baseline, kept in this browser */
+const BKEY='posecoach_baseline_v1';
+let BASE={};try{BASE=JSON.parse(localStorage.getItem(BKEY)||'{}')||{}}catch(e){BASE={}}
+const saveBase=()=>{try{localStorage.setItem(BKEY,JSON.stringify(BASE))}catch(e){}};
+
+let exKey='squat',lm=null,running=false,mode=null,facing='user',stream=null,voiceOn=true,wake=null,S=null,said={};
+function resetState(){S=new Session(exKey,BASE,new Date().toLocaleDateString());said={};$('n').textContent=EX[exKey].hold?'0:00':'0';$('cal').textContent='录制我的标准动作';renderLog();setCue('准备好了就开始','')}
+
+function say(t,key,gap=4000){
+  if(!voiceOn||!('speechSynthesis' in window))return;
+  const now=performance.now();if(key&&said[key]&&now-said[key]<gap)return;if(key)said[key]=now;
+  try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='zh-CN';u.rate=1.05;speechSynthesis.speak(u)}catch(e){}
+}
+let voiceUnlocked=false;
+function unlockVoice(){if(voiceUnlocked||!('speechSynthesis' in window))return;voiceUnlocked=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
+function setCue(t,cls){const c=$('cue');if(c.textContent!==t)c.textContent=t;c.className=cls||''}
+
+function meterText(m){
+  const f=m.f,v=m.view==='front'?'正面/背面':m.view==='side'?'侧面':'斜角，建议转正或侧身';
+  const lines=f.d!=null?[`身体线 ${f.d>0?'塌':'翘'} ${r0(Math.abs(f.d))}°`]:[f.t!=null?`前倾 ${r0(f.t)}°`:'',f.v!=null?`膝距比 ${f.v.toFixed(2)}`:'',f.v==null?`膝角 ${r0(f.k)}°`:''];
+  return [...lines,v,m.base?'对比：我的标准':'对比：保守通用值'].filter(Boolean).join('\n');
+}
+
+function analyze(res,now){
+  const pose=res.landmarks&&res.landmarks[0];
+  const o=S.step(pose||null,cv.width,cv.height,now);
+  if(o.meter)$('meter').textContent=meterText(o.meter);
+  if(o.cue)setCue(o.cue,o.cls);
+  if(o.say)say(...o.say);
+  if(o.calDone){saveBase();$('cal').textContent='重新录制标准动作';renderGuide()}
+  if(EX[exKey].hold)$('n').textContent=fmt(S.goodHold);else if(o.rep)$('n').textContent=S.n;
+  if(o.changed)renderLog();
+}
+
+/* drawing */
+const BONES=[[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,29],[29,31],[27,31],[28,30],[30,32],[28,32]];
+function draw(res){
+  const W=cv.width,H=cv.height,mir=mode==='cam'&&facing==='user';
+  ctx.save();if(mir){ctx.translate(W,0);ctx.scale(-1,1)}
+  ctx.drawImage(video,0,0,W,H);
+  const p=res&&res.landmarks&&res.landmarks[0];
+  if(p){
+    const lw=Math.max(3,W/180);
+    ctx.lineWidth=lw;ctx.lineCap='round';ctx.strokeStyle=S.cal?'#4aa8ff':S.live?'#ff5a36':'#22e39a';
+    for(const [a,c] of BONES){if((p[a].visibility??1)<0.4||(p[c].visibility??1)<0.4)continue;ctx.beginPath();ctx.moveTo(p[a].x*W,p[a].y*H);ctx.lineTo(p[c].x*W,p[c].y*H);ctx.stroke()}
+    ctx.fillStyle='#fff';
+    for(let i=11;i<33;i++){if((p[i].visibility??1)<0.4)continue;ctx.beginPath();ctx.arc(p[i].x*W,p[i].y*H,lw*1.1,0,7);ctx.fill()}
+  }
+  ctx.restore();
+}
+
+/* loop & sources */
+let lastVT=-1;
+function loop(){
+  if(!running)return;
+  if(video.readyState>=2&&video.currentTime!==lastVT&&lm){
+    lastVT=video.currentTime;
+    if(cv.width!==video.videoWidth||cv.height!==video.videoHeight){cv.width=video.videoWidth;cv.height=video.videoHeight}
+    const now=performance.now();
+    let res=null;try{res=lm.detectForVideo(video,now)}catch(e){console.error(e)}
+    draw(res);analyze(res||{},now);
+    if(mode==='file'&&video.duration)$('seek').value=Math.round(1000*video.currentTime/video.duration);
+  }
+  requestAnimationFrame(loop);
+}
+function show(){$('empty').hidden=true;cv.classList.remove('off');$('hud').hidden=false}
+function stopAll(){running=false;stopRec();if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}video.pause();try{wake&&wake.release()}catch(e){}}
+
+async function startCam(){
+  unlockVoice();
+  if(!lm){$('status').textContent='模型还在加载，请稍等几秒再点。';return}
+  stopAll();
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:false})}
+  catch(e){$('status').textContent='打不开摄像头（'+(e&&e.name||'未知原因')+'）。如果是在 Claude 的预览里打开的，这里不允许用摄像头，请用独立网址打开，或先用「上传视频」。也请检查浏览器的摄像头权限。';return}
+  video.srcObject=stream;video.removeAttribute('src');mode='cam';await video.play();
+  $('flip').disabled=false;$('recBtn').disabled=!window.MediaRecorder;$('vctl').classList.remove('on');show();resetState();
+  try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
+  $('status').textContent='摄像头已打开。按左下「摆放方法」放好手机，退后到全身入镜。';
+  running=true;loop();
+}
+function startFile(f){
+  unlockVoice();
+  if(!lm){$('status').textContent='模型还在加载，请稍等几秒再试。';return}
+  stopAll();video.srcObject=null;video.src=URL.createObjectURL(f);mode='file';
+  $('flip').disabled=true;$('recBtn').disabled=true;$('vctl').classList.add('on');show();resetState();
+  video.onloadeddata=()=>{video.play();running=true;loop()};
+  video.onended=()=>{$('play').textContent='重新播放';$('status').textContent=EX[exKey].hold?`视频分析完：姿势正确 ${fmt(S.goodHold)}。`:`视频分析完：共 ${S.n} 次。`;renderLog()};
+  $('play').textContent='暂停';
+  $('status').textContent='正在分析视频…想看得更细可以把速度调到 0.5×。';
+}
+
+/* recording for coach */
+let rec=null,chunks=[];
+function startRec(){
+  try{
+    const types=['video/mp4','video/webm;codecs=vp9','video/webm'];const type=types.find(t=>MediaRecorder.isTypeSupported(t))||'';
+    rec=new MediaRecorder(cv.captureStream(30),type?{mimeType:type}:{});chunks=[];
+    rec.ondataavailable=e=>e.data.size&&chunks.push(e.data);
+    rec.onstop=()=>{const blob=new Blob(chunks,{type:rec.mimeType||'video/webm'}),ext=(rec.mimeType||'').includes('mp4')?'mp4':'webm';
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`练习录像-${Date.now()}.${ext}`;a.textContent=`下载刚才的录像（${(blob.size/1048576).toFixed(1)} MB）`;
+      $('rec').replaceChildren('录像好了：',a,'。发给教练看，可以对照下面的记录逐次核对。');rec=null};
+    rec.start(1000);$('recBtn').textContent='停止录像';$('recBtn').setAttribute('aria-pressed','true');$('rec').textContent='正在录像（带骨架线）…';
+  }catch(e){$('rec').textContent='这个浏览器不支持录像。'}
+}
+function stopRec(){if(rec&&rec.state!=='inactive')rec.stop();$('recBtn').textContent='录像给教练看';$('recBtn').setAttribute('aria-pressed','false')}
+
+/* UI */
+function renderTabs(){$('ex').innerHTML=Object.entries(EX).map(([k,e])=>`<button data-k="${k}" aria-pressed="${k===exKey}">${e.name}</button>`).join('')}
+function baseText(k){
+  const b=BASE[k];if(!b)return null;
+  if(b.d)return `身体线 ${b.d.m>0?'塌':'翘'} ${r0(Math.abs(b.d.m))}°（±${r0(b.d.s)}）`;
+  return [b.k&&!k.endsWith('front')?`最低膝角 ${r0(b.k.m)}°（±${r0(b.k.s)}）`:'',b.t?`最大前倾 ${r0(b.t.m)}°（±${r0(b.t.s)}）`:'',b.v?`膝距比 ${b.v.m.toFixed(2)}（±${b.v.s.toFixed(2)}）`:''].filter(Boolean).join('，')+`，${b.n} 次`;
+}
+function renderGuide(){
+  const E=EX[exKey],I=INFO[exKey];
+  const keys=exKey==='squat'?[['squat_side','侧面'],['squat_front','正面']]:[[exKey,'']];
+  const bl=keys.map(([k,lab])=>{const t=baseText(k);return `<li>${lab?lab+'：':''}${t?`${t} <span class="muted">${BASE[k].date||''}</span> <button class="sm" data-clear="${k}">删除</button>`:'<span class="muted">还没录</span>'}</li>`}).join('');
+  $('guide').innerHTML=`<h2>${E.name}：手机怎么放</h2><ul>${I.setup.map(s=>`<li>${s}</li>`).join('')}</ul>
+  <h3>会检查什么</h3><ul>${I.checks.map(s=>`<li>${s}</li>`).join('')}</ul><p class="muted">${I.cant}</p>
+  <h3>我的标准动作</h3><ul id="base">${bl}</ul>
+  <p class="muted">${E.hold?`点「录制我的标准动作」，在教练确认姿势正确后保持 ${CAL_SEC} 秒。`:`点「录制我的标准动作」，在教练确认下做 ${CAL_N} 次标准动作。`}没录之前只用保守的通用值，只提醒很明显的问题。标准存在这台手机的浏览器里。</p>
+  <details><summary class="muted">备份 / 换手机：导出或导入标准</summary><textarea id="bjson" aria-label="标准数据"></textarea><div class="row"><button class="sm" id="bexp">显示当前标准</button><button class="sm" id="bimp">导入上面的标准</button><button class="sm" id="bcopy">复制</button></div></details>`;
+  $('emptyTip').innerHTML=I.setup[0];$('unit').textContent=E.hold?'姿势正确的时间':'次';
+}
+function renderLog(){
+  const E=EX[exKey];
+  if(E.hold){
+    $('sum').innerHTML=`<div><b>${fmt(S.goodHold)}</b><span>姿势正确</span></div><div><b>${fmt(S.hold)}</b><span>总支撑时间</span></div>`+(S.badSec?`<div><b>${fmt(S.badSec)}</b><span>被提醒的时间</span></div>`:'');
+    $('reps').innerHTML='<li class="muted">只在身体线接近你的标准时计时，塌腰或撅臀时暂停。</li>';$('acc').hidden=true;return}
+  $('sum').innerHTML=`<div><b>${S.n}</b><span>完成次数</span></div><div><b>${S.reps.filter(r=>r.alerts.length).length}</b><span>被提醒的次数</span></div>`;
+  if(!S.reps.length){$('reps').innerHTML='<li class="muted">每做完一次，这里会记下数据。教练可以在每一次后面点「对」或「有问题」，下面会算出提醒准不准。</li>';$('acc').hidden=true;return}
+  $('reps').innerHTML=S.reps.slice(0,60).map(r=>`<li><b>第 ${r.i} 次</b> <span class="muted">${r.view}${r.view==='侧面'?` · 最低膝角 ${r0(r.k)}°`:''}${r.t!=null?` · 最大前倾 ${r0(r.t)}°`:''}${r.v!=null?` · 最小膝距比 ${r.v.toFixed(2)}`:''}</span><br>
+    ${r.alerts.length?r.alerts.map(t=>`<span class="tag">${t}</span>`).join(''):'<span class="tag ok">未提醒</span>'}${r.info.map(t=>`<span class="tag info">${t}</span>`).join('')}
+    <span class="coach">教练：<button class="sm yes" data-i="${r.i}" data-c="ok" aria-pressed="${r.coach==='ok'}">对</button><button class="sm no" data-i="${r.i}" data-c="bad" aria-pressed="${r.coach==='bad'}">有问题</button></span></li>`).join('');
+  const lab=S.reps.filter(r=>r.coach);
+  if(!lab.length){$('acc').hidden=true;return}
+  let tp=0,fp=0,fn=0,tn=0;for(const r of lab){const a=r.alerts.length>0,bad=r.coach==='bad';if(a&&bad)tp++;else if(a)fp++;else if(bad)fn++;else tn++}
+  const pct=(x,y)=>y?Math.round(100*x/y)+'%':'—';
+  $('acc').hidden=false;
+  $('acc').innerHTML=`<b>和教练判断对比（${lab.length} 次）</b><br>提醒对了 ${tp} 次，误报 ${fp} 次，漏报 ${fn} 次，都对 ${tn} 次。<br>提醒的准确率 <b>${pct(tp,tp+fp)}</b> · 问题检出率 <b>${pct(tp,tp+fn)}</b> · 总体一致 <b>${pct(tp+tn,lab.length)}</b><br><span class="muted">次数越多越可信，建议至少核对 30 次再下结论。</span>`;
+}
+function csv(){
+  const h=['次数','动作','视角','最低膝角','最大前倾','最小膝距比','提醒','备注','教练判断','对比基准'];
+  const rows=S.reps.slice().reverse().map(r=>[r.i,EX[exKey].name,r.view,r.view==='侧面'?r0(r.k):'',r.t!=null?r0(r.t):'',r.v!=null?r.v.toFixed(2):'',r.alerts.join('；'),r.info.join('；'),r.coach==='ok'?'对':r.coach==='bad'?'有问题':'',r.base?'个人标准':'通用值']);
+  return [h,...rows];
+}
+
+$('ex').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;exKey=k;renderTabs();renderGuide();resetState()});
+$('cam').addEventListener('click',startCam);
+$('flip').addEventListener('click',()=>{facing=facing==='user'?'environment':'user';startCam()});
+$('up').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)startFile(f);e.target.value=''});
+$('voice').addEventListener('click',()=>{voiceOn=!voiceOn;$('voice').setAttribute('aria-pressed',voiceOn);$('voice').textContent='语音：'+(voiceOn?'开':'关');if(!voiceOn)try{speechSynthesis.cancel()}catch(e){}});
+$('reset').addEventListener('click',()=>{resetState();if(mode==='file'){video.currentTime=0;video.play();$('play').textContent='暂停'}});
+$('cal').addEventListener('click',()=>{
+  unlockVoice();
+  if(S.cal){S.cancelCal();$('cal').textContent='录制我的标准动作';setCue('已取消录制','');return}
+  if(!running){$('status').textContent='先打开摄像头（或上传视频），再点「录制我的标准动作」。';return}
+  S.startCal(performance.now());$('cal').textContent='取消录制';
+  const msg=EX[exKey].hold?`开始录制标准：在教练确认下保持 ${CAL_SEC} 秒`:`开始录制标准：在教练确认下做 ${CAL_N} 次标准动作`;
+  setCue(msg,'cal');say(msg);
+});
+$('recBtn').addEventListener('click',()=>rec?stopRec():startRec());
+$('play').addEventListener('click',()=>{if(video.paused||video.ended){if(video.ended)resetState();video.play();$('play').textContent='暂停'}else{video.pause();$('play').textContent='继续'}});
+$('seek').addEventListener('input',e=>{if(video.duration)video.currentTime=video.duration*e.target.value/1000});
+$('rate').addEventListener('click',()=>{video.playbackRate=video.playbackRate===1?0.5:1;$('rate').textContent='速度 '+(video.playbackRate===1?'1×':'0.5×')});
+$('reps').addEventListener('click',e=>{const b=e.target.closest('button[data-c]');if(!b)return;const r=S.reps.find(x=>x.i===+b.dataset.i);if(!r)return;r.coach=r.coach===b.dataset.c?null:b.dataset.c;renderLog()});
+$('copy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv().map(r=>r.join('\t')).join('\n'));$('copy').textContent='已复制，可粘贴到表格'}catch(e){$('copy').textContent='复制失败'}setTimeout(()=>$('copy').textContent='复制记录（表格）',2500)});
+$('dl').addEventListener('click',()=>{const t='\ufeff'+csv().map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv'}));a.download='练习记录.csv';document.body.append(a);a.click();a.remove()});
+$('guide').addEventListener('click',async e=>{
+  const c=e.target.closest('[data-clear]');if(c){delete BASE[c.dataset.clear];saveBase();renderGuide();return}
+  if(e.target.id==='bexp'){$('bjson').value=JSON.stringify(BASE)}
+  if(e.target.id==='bimp'){try{const o=JSON.parse($('bjson').value);if(o&&typeof o==='object'){for(const k in BASE)delete BASE[k];Object.assign(BASE,o);saveBase();renderGuide()}}catch(err){$('bjson').value='格式不对，没有导入。'}}
+  if(e.target.id==='bcopy'){try{await navigator.clipboard.writeText($('bjson').value||JSON.stringify(BASE));e.target.textContent='已复制'}catch(err){}}
+});
+
+renderTabs();renderGuide();resetState();
+window.__pc={get S(){return S},get BASE(){return BASE}};
+
+/* model load */
+(async()=>{
+  try{
+    const r=await fetch('pose_landmarker_full.task');if(!r.ok)throw new Error('模型下载失败 '+r.status);
+    const total=+r.headers.get('content-length')||9398198,rd=r.body.getReader(),parts=[];let got=0;
+    for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('prog').style.width=Math.min(100,got/total*100)+'%';$('status').firstChild.textContent=`正在加载 AI 模型… ${(got/1048576).toFixed(1)} MB `}
+    const buf=new Uint8Array(got);let o=0;for(const c of parts){buf.set(c,o);o+=c.length}
+    $('status').firstChild.textContent='正在启动识别引擎… ';
+    const fs=await FilesetResolver.forVisionTasks(new URL('wasm',location.href).href);
+    const opt=d=>({baseOptions:{modelAssetBuffer:buf,delegate:d},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:0.5,minPosePresenceConfidence:0.5,minTrackingConfidence:0.5});
+    try{lm=await PoseLandmarker.createFromOptions(fs,opt('GPU'))}catch(e){lm=await PoseLandmarker.createFromOptions(fs,opt('CPU'))}
+    $('status').textContent='准备好了。选动作，打开摄像头，第一次用先「录制我的标准动作」。';
+  }catch(e){console.error(e);$('status').textContent='模型加载失败：'+(e.message||e)+'。请刷新重试。'}
+})();
+}
+</script>
+</body>
+</html>
