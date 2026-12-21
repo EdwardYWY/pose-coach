@@ -63,6 +63,9 @@ const STAND_H = L.thigh + L.shin + L.ankle - 0.01;
 const POSES = {
   squat: { a: { hx: 0, hy: STAND_H, torso: 0, arm: 8, fore: 6, feet: [0, 0] },
            b: { hx: -0.2, hy: 0.52, torso: -38, arm: 128, fore: 0, feet: [0, 0] } },
+  // goblet squat: dumbbell held upright against the chest, elbows down; trunk stays more upright
+  goblet: { a: { hx: 0, hy: STAND_H, torso: -3, arm: 12, fore: 148, armIn: 0.3, feet: [0, 0] },
+            b: { hx: -0.17, hy: 0.5, torso: -24, arm: 14, fore: 150, armIn: 0.3, feet: [0, 0] } },
   lunge: { a: { hx: 0, hy: 0.86, torso: 0, arm: 6, fore: 4, feet: [0.34, -0.42] },
            b: { hx: -0.03, hy: 0.53, torso: -4, arm: 6, fore: 4, feet: [0.34, -0.42] } },
 };
@@ -85,15 +88,21 @@ function applyPose(F, ex, t) {
     return;
   }
   const P = POSES[ex], u = t;
+  F.bell.visible = ex === 'goblet';
   const hx = lerp(P.a.hx, P.b.hx, u), hy = lerp(P.a.hy, P.b.hy, u);
   root.rotation.z = 0; root.position.set(hx, hy, 0);
   torso.rotation.z = rad(lerp(P.a.torso, P.b.torso, u));
   const arm = rad(lerp(P.a.arm, P.b.arm, u)), fore = rad(lerp(P.a.fore, P.b.fore, u));
   [n, f].forEach((s, i) => {
-    s.up.rotation.z = arm + (i ? 0.08 : 0); s.fo.rotation.z = fore;
+    s.up.rotation.z = arm + (i ? 0.08 : 0); s.fo.rotation.z = fore; s.up.rotation.x = (P.a.armIn || 0) * (i ? 1 : -1);
     const [th, sh] = legIK(hx, hy, P.a.feet[i], L.ankle);
     s.th.rotation.z = th; s.sh.rotation.z = sh; s.ft.rotation.z = -(th + sh);
   });
+  if (ex === 'goblet') {   // dumbbell between the two hands, upright
+    root.updateMatrixWorld(true);
+    const a = n.fo.localToWorld(new T.Vector3(0, -L.fore, 0)), b = f.fo.localToWorld(new T.Vector3(0, -L.fore, 0));
+    F.bell.position.copy(a).add(b).multiplyScalar(0.5); F.bell.position.y += 0.02; F.bell.rotation.set(0, 0, torso.rotation.z);
+  }
 }
 
 // A room corner so up/down and directions are obvious: gridded floor plus two walls behind.
@@ -118,6 +127,10 @@ function buildScene(dark, withPhone) {
   const sun = new T.DirectionalLight(0xffffff, 1.6); sun.position.set(2, 4, 3); scene.add(sun);
   const room = buildRoom(M); scene.add(room);
   const F = buildFigure(M); scene.add(F.root);
+  const bell = new T.Group(); bell.visible = false; scene.add(bell); F.bell = bell;
+  const iron = new T.MeshStandardMaterial({ color: 0x3a3f44, roughness: 0.35, metalness: 0.6 });
+  const handle = new T.Mesh(new T.CylinderGeometry(0.02, 0.02, 0.22, 12), iron); bell.add(handle);
+  for (const y of [-0.13, 0.13]) { const w = new T.Mesh(new T.CylinderGeometry(0.085, 0.085, 0.07, 20), iron); w.position.y = y; bell.add(w) }
   let phone = null, lines = null;
   if (withPhone) {
     phone = new T.Group();
@@ -132,7 +145,7 @@ function buildScene(dark, withPhone) {
 }
 
 // where the phone goes for each exercise: beside the person (+z), not in front
-const PHONE = { squat: [0, 0.9, 2.0], lunge: [0, 0.85, 2.0], plank: [0, 0.38, 2.0] };
+const PHONE = { goblet: [0, 0.9, 2.0], squat: [0, 0.9, 2.0], lunge: [0, 0.85, 2.0], plank: [0, 0.38, 2.0] };
 // phone held upright (portrait) for standing exercises, sideways (landscape) for the plank
 const LANDSCAPE = { plank: true };
 
@@ -280,5 +293,17 @@ export function poseCard(w = 360, h = 640) {
   const cam = new T.PerspectiveCamera(40, w / h, 0.1, 50); fit(cam, points(S), [0.15, 0.05, 1], 1.25);
   renderer.render(S.scene, cam);
   const out = document.createElement('canvas'); out.width = w; out.height = h; out.getContext('2d').drawImage(c, 0, 0);
+  renderer.dispose(); return out;
+}
+
+// still pictures of one exercise at several moments, for explanations
+export function stills(ex, moments, dir = [0.35, 0.15, 1], w = 300, h = 400, dark = true) {
+  const renderer = new T.WebGLRenderer({ antialias: true, alpha: false, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(2); renderer.setSize(w, h, false); renderer.outputColorSpace = T.SRGBColorSpace;
+  renderer.setClearColor(dark ? 0x0f1a1b : 0xffffff, 1);
+  const S = buildScene(dark, false), out = [];
+  const cam = new T.PerspectiveCamera(30, w / h, 0.1, 50);
+  let pts = []; for (const u of moments) { applyPose(S.F, ex, u); S.F.root.updateMatrixWorld(true); pts.push(...points(S)) }
+  for (const u of moments) { applyPose(S.F, ex, u); S.F.root.updateMatrixWorld(true); fit(cam, pts, dir, 1.15); renderer.render(S.scene, cam); out.push(renderer.domElement.toDataURL('image/png')) }
   renderer.dispose(); return out;
 }
