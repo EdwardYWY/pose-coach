@@ -218,9 +218,9 @@ function unlockVoice(){if(voiceUnlocked||!('speechSynthesis' in window))return;v
 function setCue(text,cls){const c=$('cue');if(c.textContent!==text)c.textContent=text;c.className=cls||''}
 
 function meterText(m){
-  const f=m.f,v=m.view==='front'?t('viewFront'):m.view==='side'?t('viewSide'):t('viewAngled');
-  const lines=f.d!=null?[t('bodyLine',f.d>0,r0(Math.abs(f.d)))]:[f.t!=null?t('leanM',r0(f.t)):'',f.v!=null?t('kneeRatio',f.v.toFixed(2)):'',f.v==null?t('kneeAngle',r0(f.k)):''];
-  return [...lines,v,m.base?t('cmpMine'):t('cmpGeneric')].filter(Boolean).join('\n');
+  // plain words only: which side the phone sees, and what it compares with
+  const v=m.view==='front'?t('viewFront'):m.view==='side'?t('viewSide'):t('viewAngled');
+  return [v,m.base?t('cmpMine'):t('cmpGeneric')].join('\n');
 }
 
 function analyze(res,now){
@@ -345,8 +345,7 @@ function renderTabs(){
 }
 function baseText(k){
   const b=BASE[k];if(!b)return null;
-  if(b.d)return t('stdBody',b.d.m>0,r0(Math.abs(b.d.m)),r0(b.d.s));
-  return [b.k&&!k.endsWith('front')?t('stdK',r0(b.k.m),r0(b.k.s)):'',b.t?t('stdT',r0(b.t.m),r0(b.t.s)):'',b.v?t('stdV',b.v.m.toFixed(2),b.v.s.toFixed(2)):''].filter(Boolean).join(', ')+', '+t('stdN',b.n);
+  return t('stdSaved',b.n);   // the numbers stay in the backup data for the coach, not on screen
 }
 function renderGuide(){
   const E=EX[exKey],I=t('info')[exKey];
@@ -367,7 +366,7 @@ function renderLog(){
     $('reps').innerHTML=`<li class="muted">${t('plankLogNote')}</li>`;$('acc').hidden=true;return}
   $('sum').innerHTML=`<div><b>${S.n}</b><span>${t('doneReps')}</span></div><div><b>${S.reps.filter(r=>r.alerts.length).length}</b><span>${t('warnedReps')}</span></div>`;
   if(!S.reps.length){$('reps').innerHTML=`<li class="muted">${t('repsEmpty')}</li>`;renderAcc();return}
-  $('reps').innerHTML=S.reps.slice(0,60).map(r=>`<li><b>${t('repN',r.i)}</b> <span class="muted">${t(r.view)}${r.view==='side'?' · '+t('lowKnee',r0(r.k)):''}${r.t!=null?' · '+t('maxLean',r0(r.t)):''}${r.v!=null?' · '+t('minGap',r.v.toFixed(2)):''}</span><br>
+  $('reps').innerHTML=S.reps.slice(0,60).map(r=>`<li><b>${t('repN',r.i)}</b> <span class="muted">${t(r.view==='front'?'filmedFront':'filmedSide')}</span><br>
     ${r.alerts.length?r.alerts.map(x=>`<span class="tag">${t(x)}</span>`).join(''):`<span class="tag ok">${t('noWarn')}</span>`}${r.info.map(x=>`<span class="tag info">${t(x)}</span>`).join('')}
     <span class="coach">${t('coach')}<button class="sm yes" data-i="${r.i}" data-c="ok" aria-pressed="${r.coach==='ok'}">${t('right')}</button><button class="sm no" data-i="${r.i}" data-c="bad" aria-pressed="${r.coach==='bad'}">${t('problem')}</button></span></li>`).join('');
   renderAcc();
@@ -376,7 +375,7 @@ function renderAcc(){
   const lab=allReps().filter(r=>r.ex===exKey&&r.coach).map(r=>({alerts:r.alerts,coach:r.coach}));
   if(!lab.length){$('acc').hidden=true;return}
   let tp=0,fp=0,fn=0,tn=0;for(const r of lab){const a=r.alerts.length>0,bad=r.coach==='bad';if(a&&bad)tp++;else if(a)fp++;else if(bad)fn++;else tn++}
-  const pct=(x,y)=>y?Math.round(100*x/y)+'%':'—';
+  const pct=(x,y)=>y?Math.round(100*x/y)+'%':'-';
   $('acc').hidden=false;
   $('acc').innerHTML=`<b>${t('accTitle',exName(exKey),lab.length)}</b><br>${t('accLine',tp,fp,fn,tn)}<br>${t('accRates',pct(tp,tp+fp),pct(tp,tp+fn),pct(tp+tn,lab.length))}<br><span class="muted">${t('accNote')}</span>`;
 }

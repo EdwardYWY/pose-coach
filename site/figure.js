@@ -145,7 +145,9 @@ function buildScene(dark, withPhone) {
 }
 
 // where the phone goes for each exercise: beside the person (+z), not in front
-const PHONE = { goblet: [0, 0.9, 2.0], squat: [0, 0.9, 2.0], lunge: [0, 0.85, 2.0], plank: [0, 0.38, 2.0] };
+const PHONE = { goblet: [0, 0.9, 2.5], squat: [0, 0.9, 2.5], lunge: [0, 0.85, 2.5], plank: [0, 0.38, 2.2] };
+// where the phone is aimed: a fixed spot, because a real phone on a stand does not follow the body
+const AIM = { goblet: [-0.05, 0.85, 0], squat: [-0.05, 0.85, 0], lunge: [-0.04, 0.8, 0], plank: [0, 0.3, 0] };
 // phone held upright (portrait) for standing exercises, sideways (landscape) for the plank
 const LANDSCAPE = { plank: true };
 
@@ -219,9 +221,7 @@ export function createDemo(container, dark = true) {
     const x = W - iw - m, y = m;   // bottom-right corner, over the empty floor
     pcam.aspect = iw / ih; pcam.fov = land ? 40 : 62; pcam.updateProjectionMatrix();
     pcam.position.copy(S.phone.position);
-    S.F.torso.getWorldPosition(bodyCenter); bodyCenter.y = land ? 0.3 : 0.85; bodyCenter.z = 0;
-    if (land) bodyCenter.x = 0;
-    pcam.lookAt(bodyCenter);
+    bodyCenter.set(...AIM[ex]); pcam.lookAt(bodyCenter);
     S.phone.visible = false; S.lines.visible = false;
     renderer.setScissorTest(true);
     renderer.setScissor(x - b, y - b, iw + 2 * b, ih + 2 * b); renderer.setViewport(x - b, y - b, iw + 2 * b, ih + 2 * b);
