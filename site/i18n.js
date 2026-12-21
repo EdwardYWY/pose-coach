@@ -94,6 +94,7 @@ S.en = {
   calPlankDone: 'Standard position recorded!', calPlankDoneSay: 'Standard position recorded',
   repBad: (n, m) => `Rep ${n}: ${m}`, repBadSay: (n, m) => `${n}. ${m}`,
   repOk: (n, info) => `Rep ${n}` + (info ? ` (${info})` : ''), sayN: n => String(n), say5: n => `${n}, well done`,
+  deeper: 'Go a little deeper',
   shallow: 'shallower than your standard', deep: 'deeper than your standard',
   plankSteady: 'Hold steady and the timer starts', plankDown: 'Get into your plank and the timer starts',
   plankNoBase: 'Timing. Sagging or raised hips are only flagged after you record your standard',
@@ -179,6 +180,7 @@ S.zh = {
   calPlankDone: '标准姿势录好了！', calPlankDoneSay: '标准姿势录好了',
   repBad: (n, m) => `第 ${n} 次：${m}`, repBadSay: (n, m) => `${n}，${m}`,
   repOk: (n, info) => `第 ${n} 次` + (info ? `（${info}）` : ''), sayN: n => String(n), say5: n => `${n}个，很好`,
+  deeper: '再蹲深一点',
   shallow: '比标准浅', deep: '比标准深',
   plankSteady: '撑稳了就开始计时', plankDown: '趴下撑好后开始计时',
   plankNoBase: '计时中。录制标准姿势后才会提醒塌腰/拱背',
@@ -191,13 +193,13 @@ S.en.info = {
     setup: ['Stand the phone upright on your <b>left or right side</b> (not in front of you), 2–3 m away, at about waist height. It should film the <b>side</b> of your body — see "Phone\'s view" in the picture.',
       'To check knees caving in, do one more set <b>facing</b> the phone (the front view needs its own standard).',
       'Your whole body, head to feet, must be in the picture. Wear fitted clothes and use good light.'],
-    checks: ['Counts reps', 'Squat depth: compared with your standard, recorded only (no alarm)', 'Knees caving in (filmed from the front): spoken warning when the knee gap narrows a lot',
+    checks: ['Counts reps', 'Not deep enough: spoken "Go a little deeper" when you squat more than 12° shallower than your standard, or (without a standard) bend only a little and stand up', 'Knees caving in (filmed from the front): spoken warning when the knee gap narrows a lot',
       'Knees further forward than your standard (side view, only after recording a standard)', 'Leaning forward (side view): only very obvious cases; not yet validated with data'],
     cant: 'Not checked: arched or rounded back (the spine is not visible), heels lifting, detailed knee direction.' },
   lunge: {
     setup: ['Stand the phone upright on your <b>left or right side</b> (not in front of you), 2–3 m away, at about waist height. It should film the <b>side</b> of your body.',
       'Lunge forward/back in place or step back; holding a chair back is fine.'],
-    checks: ['Counts reps', 'Depth (front knee angle): compared with your standard, recorded only', 'Leaning forward: spoken warning when you lean more than 15° beyond your standard'],
+    checks: ['Counts reps', 'Not deep enough (front knee angle): spoken "Go a little deeper", same rule as the squat', 'Leaning forward: spoken warning when you lean more than 15° beyond your standard'],
     cant: 'Not checked: knee wobbling sideways or a tilted pelvis (needs a front view), knees past the toes.' },
   plank: {
     setup: ['Lay the phone <b>sideways</b> on the floor or a low stool on your <b>left or right side</b>, about 2 m away. It should film the <b>side</b> of your body — see "Phone\'s view" in the picture.',
@@ -210,11 +212,11 @@ S.zh.info = {
     setup: ['手机竖着放在你的<b>左边或右边</b>（不是前面），离 2–3 米，和腰差不多高。要拍到你的<b>侧身</b>，看图里的「手机看到的画面」。',
       '想查膝盖内扣，再<b>面对</b>手机做一组（正面要单独录一次标准动作）。',
       '从头到脚都在画面里，穿贴身的衣服，光线充足。'],
-    checks: ['次数', '下蹲深度：和你的标准比，只记录不报警', '膝盖内扣（正面拍）：两膝间距明显变窄时语音提醒', '膝盖比标准更往前顶（侧面拍，录了标准才查）', '上身前倾（侧面拍）：只报非常明显的；这一项还没找到数据验证'],
+    checks: ['次数', '蹲不够深：比你的标准浅 12° 以上，或（没录标准时）只弯一点就站起来，语音提醒「再蹲深一点」', '膝盖内扣（正面拍）：两膝间距明显变窄时语音提醒', '膝盖比标准更往前顶（侧面拍，录了标准才查）', '上身前倾（侧面拍）：只报非常明显的；这一项还没找到数据验证'],
     cant: '不检查：腰部反弓或弓背（看不到脊柱）、脚跟离地、膝盖朝向细节。' },
   lunge: {
     setup: ['手机竖着放在你的<b>左边或右边</b>（不是前面），离 2–3 米，和腰差不多高。要拍到你的<b>侧身</b>。', '原地前后弓步或后撤步都可以，可以扶着椅背。'],
-    checks: ['次数', '下蹲深度（前腿膝角）：和你的标准比，只记录', '上身前倾：比标准多前倾超过 15° 时语音提醒'],
+    checks: ['次数', '蹲不够深（前腿膝角）：语音提醒「再蹲深一点」，规则同深蹲', '上身前倾：比标准多前倾超过 15° 时语音提醒'],
     cant: '不检查：膝盖左右晃、骨盆歪（要正面看）、膝盖是否超过脚尖。' },
   plank: {
     setup: ['手机<b>横过来</b>，放在你<b>左边或右边</b>的地上或矮凳上，离 2 米左右。要拍到你的<b>侧身</b>，看图里的「手机看到的画面」。', '手肘撑或直臂撑都可以，跪姿也可以。'],
@@ -235,7 +237,8 @@ S.en.evidence = `
     <tr><td ${td}>Rep counting (side view)</td><td colspan="2" ${td}>Squat 69 of 69, lunge 63 of 63</td></tr>
     <tr><td ${td}>Squat: knees caving in (front view)</td><td ${td}>0%</td><td ${td}>about 60%</td></tr>
     <tr><td ${td}>Squat: knees further forward than standard</td><td ${td}>0%</td><td ${td}>about 70%</td></tr>
-    <tr><td ${td}>Squat/lunge: shallower than standard</td><td ${td}>0–4%</td><td ${td}>50–60%</td></tr>
+    <tr><td ${td}>Squat: not deep enough (with your standard)</td><td ${td}>8% (2 of 24)</td><td ${td}>95% (21 of 22)</td></tr>
+    <tr><td ${td}>Lunge: not deep enough (with your standard)</td><td ${td}>0%</td><td ${td}>75%</td></tr>
     <tr><td ${td}>Plank: sagging / raised hips</td><td ${td}>0%</td><td ${td}>about 50–60%</td></tr>
     <tr><td ${td}>Squat/lunge: leaning forward</td><td ${td}>0–2%</td><td ${td}>no such examples in the data, <b>not validated</b></td></tr>
   </table></div>
@@ -253,7 +256,8 @@ S.zh.evidence = `
     <tr><td ${td}>数次数（侧面拍）</td><td colspan="2" ${td}>深蹲 69 次数出 69 次，弓步 63 次数出 63 次</td></tr>
     <tr><td ${td}>深蹲 膝盖内扣（正面拍）</td><td ${td}>0%</td><td ${td}>约 6 成</td></tr>
     <tr><td ${td}>深蹲 膝盖比标准更往前</td><td ${td}>0%</td><td ${td}>约 7 成</td></tr>
-    <tr><td ${td}>深蹲/弓步 比标准浅</td><td ${td}>0–4%</td><td ${td}>5–6 成</td></tr>
+    <tr><td ${td}>深蹲 蹲不够深（录了标准）</td><td ${td}>8%（24 次里 2 次）</td><td ${td}>95%（22 次里 21 次）</td></tr>
+    <tr><td ${td}>弓步 蹲不够深（录了标准）</td><td ${td}>0%</td><td ${td}>75%</td></tr>
     <tr><td ${td}>平板 塌腰 / 拱背</td><td ${td}>0%</td><td ${td}>约 5–6 成</td></tr>
     <tr><td ${td}>深蹲/弓步 上身前倾</td><td ${td}>0–2%</td><td ${td}>数据里没有这一类，<b>未验证</b></td></tr>
   </table></div>

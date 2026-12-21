@@ -56,6 +56,6 @@ for (const mode of ['generic', 'personal']) {
   for (const cls of ['standard', 'shallow', 'goodmorning']) {
     const xs = out.filter(x => x.mode === mode && x.cls === cls);
     if (!xs.length) continue;
-    console.log(`${cls.padEnd(12)} 数到 ${pct(xs.filter(x => x.counted === 1).length, xs.length)} | 前倾提醒 ${pct(xs.filter(x => x.ids.includes('lean')).length, xs.length)} | 膝盖往前提醒 ${pct(xs.filter(x => x.ids.includes('kneefwd')).length, xs.length)} | 比标准浅 ${pct(xs.filter(x => x.info.includes('shallow')).length, xs.length)} | 平均最低膝角 ${(xs.filter(x => x.k).reduce((a, x) => a + x.k, 0) / xs.filter(x => x.k).length).toFixed(0)}° 平均最大前倾 ${(xs.filter(x => x.t).reduce((a, x) => a + x.t, 0) / xs.filter(x => x.t).length).toFixed(0)}°`);
+    console.log(`${cls.padEnd(12)} 数到 ${pct(xs.filter(x => x.counted === 1).length, xs.length)} | 前倾提醒 ${pct(xs.filter(x => x.ids.includes('lean')).length, xs.length)} | 膝盖往前提醒 ${pct(xs.filter(x => x.ids.includes('kneefwd')).length, xs.length)} | 比标准浅 ${pct(xs.filter(x => x.ids.includes('shallow')).length, xs.length)} | 平均最低膝角 ${(xs.filter(x => x.k).reduce((a, x) => a + x.k, 0) / xs.filter(x => x.k).length).toFixed(0)}° 平均最大前倾 ${(xs.filter(x => x.t).reduce((a, x) => a + x.t, 0) / xs.filter(x => x.t).length).toFixed(0)}°`);
   }
 }

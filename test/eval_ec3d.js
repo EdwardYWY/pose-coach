@@ -3,7 +3,8 @@
 // Usage: node test/eval_ec3d.js ec3d.json [fps] [stride]
 // stride N keeps every N-th frame, to simulate a slow phone (30 fps / N).
 import fs from 'node:fs';
-import { Session } from '../site/coach.js';
+import { Session, CFG } from '../site/coach.js';
+if (process.env.CFG) Object.assign(CFG, JSON.parse(process.env.CFG));   // e.g. CFG='{"shallowTol":15}' for tuning on dev
 
 const [file, fpsArg, strideArg] = process.argv.slice(2);
 const STRIDE = +strideArg || 1, FPS = +fpsArg || 30, DT = 1000 / FPS;
@@ -54,7 +55,7 @@ for (const [g, seqs] of Object.entries(groups)) {
         lean: reps.filter(x => x.ids.includes('lean')).length,
         valgus: reps.filter(x => x.ids.includes('valgus')).length,
         kneefwd: reps.filter(x => x.ids.includes('kneefwd')).length,
-        shallow: reps.filter(x => x.info.includes('shallow')).length,
+        shallow: reps.filter(x => x.ids.includes('shallow')).length,
         hold: +s.hold.toFixed(1), goodHold: +s.goodHold.toFixed(1), badSec: +s.badSec.toFixed(1),
         sagSec: 0, pikeSec: 0,
         meanT: reps.length && reps[0].t != null ? +(reps.reduce((a, x) => a + (x.t ?? 0), 0) / reps.length).toFixed(1) : null,

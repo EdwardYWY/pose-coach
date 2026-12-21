@@ -25,10 +25,14 @@ export function body(lm, W, H) {
 export const PLANK = { tol: 15, cap: 25, holdMs: 350, stableMs: 500, stableRange: 12 };
 export const TOL = 15, CAL_N = 5, CAL_SEC = 10;
 // rep thresholds on k: [back to start, rep started, must reach]. Front view k is a hip-height scale, not an angle.
-export const CFG = { side: [155, 138, 125], front: [165, 155, 150], MIN_MS: 600 };
+export const CFG = { side: [155, 138, 125], front: [165, 155, 150], MIN_MS: 600,
+  // shallow reps: went down at least `margin` past the start threshold but not to counting depth
+  shallowMargin: 5, shallowTol: 12 };
 // Filters work on time, not frame counts, so slow phones (few frames per second) behave like fast ones.
 // At 30 fps these windows hold 5 and 7 frames, the values the thresholds were tuned with.
 export const WIN = { k: 140, d: 210, ema: 33.3 };
+export let VIEW_MS = 400;
+export const setViewMs = v => { VIEW_MS = v };
 const medianIn = (buf, now, win, x) => { buf.push([now, x]); while (buf.length > 1 && now - buf[0][0] > win) buf.shift(); const v = buf.map(e => e[1]).sort((a, b) => a - b); return v[v.length >> 1] };
 
 export const EX = {
@@ -37,7 +41,11 @@ export const EX = {
     key: b => b.view === 'front' ? 'squat_front' : 'squat_side',
     feats(b, st) {
       if (b.view === 'front') {
-        const h = mid(b.L.an, b.R.an).y - b.hipM.y; st.hmax = Math.max(h, (st.hmax || h) * 0.9985);
+        const h0 = mid(b.L.an, b.R.an).y - b.hipM.y;
+        // standing hip height: median of the last 5 frames, so one glitchy frame cannot inflate it
+        (st.hb ||= []).push(h0); if (st.hb.length > 5) st.hb.shift(); const hm = [...st.hb].sort((x, y) => x - y)[st.hb.length >> 1];
+        // it may grow at most 2% per frame: a fixed camera cannot make someone 80% taller at once (detector glitch)
+        st.hmax = st.hmax ? Math.max(Math.min(hm, st.hmax * 1.02), st.hmax * 0.9985) : hm; const h = h0;
         const ad = Math.abs(b.L.an.x - b.R.an.x);
         return { k: 180 * Math.min(1, h / st.hmax), v: ad > 0 ? Math.abs(b.L.kn.x - b.R.kn.x) / ad : null }
       }
@@ -96,6 +104,12 @@ export class Session {
     if (!pose) { if (now - this.lastSeen > 1200) { o.cue = t('noPerson'); o.cls = 'bad'; o.say = [t('noPersonSay'), 'none', 6000] } this.live = null; return o }
     this.lastSeen = now;
     const b = body(pose, W, H);
+    // The front/side guess can flicker at angled cameras. Switch only after the new view held for VIEW_MS,
+    // and never in the middle of a rep (one squat measured two ways was counted twice).
+    const vs = this.vs ||= { v: b.view, c: b.view, t: now };
+    if (b.view !== vs.c) { vs.c = b.view; vs.t = now }
+    if (vs.c !== vs.v && now - vs.t > VIEW_MS && this.phase !== 'move') { vs.v = vs.c; this.kb = []; this.k = null }
+    b.view = vs.v;
     if (E.need.some(k => b.S[k].v < 0.5)) { this.missT = this.missT || now; if (now - this.missT > 1000) { o.cue = t('far'); o.cls = 'bad'; o.say = [o.cue, 'miss', 7000] } this.live = null; return o }
     this.missT = 0;
     if (this.exKey !== 'squat' && b.view === 'front') { this.viewT = this.viewT || now; if (now - this.viewT > 1500) { o.cue = t('turnSide'); o.cls = 'bad'; o.say = [t('turnSideSay'), 'view', 8000] } this.live = null; return o }
@@ -136,7 +150,11 @@ export class Session {
       if (f.v != null) r.v = Math.min(r.v ?? 9, f.v);
       if (k > REST) {
         // a real rep lasts at least MIN_MS and goes clearly below the start threshold
-        if (now - r.t0 >= MIN_MS && r.k < DEEP) this.finishRep(r, base, o, now); else { this.phase = 'rest'; this.rep = null }
+        if (now - r.t0 >= MIN_MS && r.k < DEEP) this.finishRep(r, base, o, now);
+        // went down clearly but not deep enough: still a rep, with a "go deeper" warning.
+        // Calibration accepts it too, so a person whose approved squat is shallow can still record a standard.
+        else if (now - r.t0 >= MIN_MS && r.k < MOVE - CFG.shallowMargin) { r.short = true; this.finishRep(r, base, o, now) }
+        else { this.phase = 'rest'; this.rep = null }
       }
     } else if (!this.live && this.n === 0 && !this.cal) o.cue = base ? t('goBase') : t('goGeneric');
     return o;
@@ -153,8 +171,12 @@ export class Session {
       } else { o.cue = t('calProg', this.cal.reps.length, CAL_N); o.cls = 'cal'; o.say = [String(this.cal.reps.length), null] }
       return;
     }
-    const info = [];
-    if (base?.k) { const d = r.k - base.k.m; if (d > 20) info.push('shallow'); else if (d < -20) info.push('deep') }
+    const info = [], side = r.key !== 'squat_front';
+    // depth: compared with the personal standard when there is one (side view), otherwise "did not reach counting depth"
+    const pk = side && base?.k ? r.k - base.k.m : null;
+    const tooShallow = pk != null ? pk > Math.max(CFG.shallowTol, 2 * base.k.s) : !!r.short;
+    if (tooShallow) { r.f.add('deeper'); r.ids.add('shallow') }
+    else if (pk != null && pk < -20) info.push('deep');
     this.n++;
     const alerts = [...r.f];
     const rec = { i: this.n, k: r.k, t: r.t, s: r.s, v: r.v, alerts, ids: [...r.ids], info, coach: null, base: !!base, view: r.key === 'squat_front' ? 'front' : 'side' };
