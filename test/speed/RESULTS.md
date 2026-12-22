@@ -28,3 +28,16 @@ At 30 fps results are unchanged except small shifts on one angled lunge camera (
 | CPU 6x slower | 2.5/s, 2/3 | 5.6/s, 3/3, lite/GPU |
 Before, the page always used the "GPU" path, which on this machine is a slow software emulation (162 ms vs 48 ms on CPU).
 Now the first visit times the options on a picture of the 3D figure and remembers the fastest (first visit 6-18 s, later 1-3 s).
+
+## Start-up (2026-12-22, `load_speed.cjs`, CPU 4x slower, 20 Mbit/s, web font not counted)
+| | before (3 runs) | after (2 runs) |
+|---|---|---|
+| first visit, until ready | 35.1 to 36.1 s | 23.8 to 24.3 s |
+| later visits, until ready | 6.8 to 7.5 s | 5.4 to 5.8 s |
+| downloaded on first visit | 30.7 MB | 18.8 MB |
+| exercise icons shown | 1.7 to 1.9 s | 0.5 to 0.9 s |
+| 3D demo, draw calls in 5 s | about 16,600 | about 5,900 |
+| 3D demo, graphics buffers never freed in 5 s | about 600 | 0 |
+
+The engine (.wasm) used to be downloaded and compiled again for every option in the speed test. Now it is compiled once and shared.
+Detection time per frame is unchanged.

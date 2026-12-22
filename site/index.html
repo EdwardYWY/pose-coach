@@ -5,8 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Exercise Form Coach</title>
 <meta name="claude:search" content="A bilingual (English/Chinese) phone-camera exercise form helper for squats, lunges and planks. On-device pose detection draws a skeleton, counts reps and compares each rep with the person's own coach-approved reference reps, speaking an alert only on large deviations. A coach can mark each rep right or wrong to measure how often the alerts are correct. Similar to an AI personal trainer or rehab exercise monitor.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="preload" as="script" href="wasm/vision_wasm_internal.js" crossorigin="anonymous">
+<script>
+/* start the two big downloads right away and side by side; the page code below picks them up */
+window.__early={};
+(function(e){
+  var m='full';try{m=(JSON.parse(localStorage.getItem('posecoach_engine_v1'))||{}).model||m}catch(x){}
+  e.model='pose_landmarker_'+m+'.task';e.file=fetch(e.model,{priority:'low'});e.file.catch(function(){});
+  if(window.WebAssembly&&WebAssembly.compileStreaming){e.wasm=WebAssembly.compileStreaming(fetch('wasm/vision_wasm_internal.wasm',{credentials:'same-origin',priority:'low'}));e.wasm.catch(function(){})}
+})(window.__early);
+</script>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a1b);--ink:light-dark(#14201f,#eef3f1);--soft:light-dark(#56635f,#a5b3b0);--line:light-dark(#dfe6e4,#25393a);--card:light-dark(#f2f6f5,#152425);--acc:#ff5a36;--ok:#1fb57a;--deep:#0b1516}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -200,7 +208,9 @@ function renderHist(){const h=loadHist();$('hist').innerHTML=h.length?h.slice(0,
 addEventListener('pagehide',()=>saveHist());
 /* every rep with its measurements and the coach's verdict, kept on this phone (for accuracy checks and later tuning) */
 const RKEY='posecoach_reps_v1';
-const loadReps=()=>{try{return JSON.parse(localStorage.getItem(RKEY)||'{}')||{}}catch(e){return {}}};
+let repsMem=null;   // parsed once; the saved history keeps growing, so do not parse it again after every rep
+const loadReps=()=>{if(!repsMem)try{repsMem=JSON.parse(localStorage.getItem(RKEY)||'{}')||{}}catch(e){repsMem={}}return repsMem};
+addEventListener('storage',e=>{if(e.key===RKEY||e.key===null)repsMem=null});   // changed in another tab
 function saveReps(){
   if(!S||EX[S.exKey].hold||!S.reps.length)return;const all=loadReps();
   all[S.sid]=S.reps.map(r=>({when:S.when,ex:S.exKey,i:r.i,view:r.view,k:r.k!=null?Math.round(r.k):null,t:r.t!=null?Math.round(r.t):null,s:r.s!=null?Math.round(r.s):null,v:r.v!=null?+r.v.toFixed(2):null,alerts:r.ids||[],msgs:r.alerts,info:r.info,coach:r.coach,base:r.base}));
@@ -215,7 +225,8 @@ function say(text,key,gap=4000){
 }
 let voiceUnlocked=false;
 function unlockVoice(){if(voiceUnlocked||!('speechSynthesis' in window))return;voiceUnlocked=true;try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u)}catch(e){}}
-function setCue(text,cls){const c=$('cue');if(c.textContent!==text)c.textContent=text;c.className=cls||''}
+const setText=(id,x)=>{const el=$(id);x=String(x);if(el.textContent!==x)el.textContent=x};   // no layout work when nothing changed
+function setCue(text,cls){const c=$('cue');setText('cue',text);if(c.className!==(cls||''))c.className=cls||''}
 
 function meterText(m){
   // plain words only: which side the phone sees, and what it compares with
@@ -226,11 +237,11 @@ function meterText(m){
 function analyze(res,now){
   const pose=res.landmarks&&res.landmarks[0];
   const o=S.step(pose||null,cv.width,cv.height,now);
-  if(o.meter)$('meter').textContent=meterText(o.meter);
+  if(o.meter)setText('meter',meterText(o.meter));
   if(o.cue)setCue(o.cue,o.cls);
   if(o.say)say(...o.say);
   if(o.calDone){saveBase();renderGuide()}
-  if(EX[exKey].hold)$('n').textContent=fmt(S.goodHold);else if(o.rep){$('n').textContent=S.n;saveReps()}
+  if(EX[exKey].hold)setText('n',fmt(S.goodHold));else if(o.rep){$('n').textContent=S.n;saveReps()}
   if(o.changed)renderLog();
 }
 
@@ -251,12 +262,11 @@ function draw(res){
   ctx.restore();
 }
 
-/* 3D demo figure and icons (loaded separately so the page still works without WebGL) */
-let demo=null,ICONS=null;
+/* 3D demo figure (loaded separately so the page still works without WebGL) */
+let demo=null;
 const dark=()=>matchMedia('(prefers-color-scheme: dark)').matches;
 import('./figure.js').then(F=>{
   if(!F.supported())return;
-  try{ICONS={dark:F.icons(true),light:F.icons(false)};renderTabs()}catch(e){console.error(e)}
   try{demo=F.createDemo($('demo'),true);demo.set(exKey);demo.label(t('phoneView'));if(!$('empty').hidden)demo.start()}catch(e){console.error(e)}
 }).catch(e=>console.error(e));
 
@@ -340,8 +350,8 @@ function stopRec(){if(rec&&rec.state!=='inactive')rec.stop();$('recBtn').textCon
 /* UI */
 function renderTabs(){
   const th=dark()?'dark':'light';
-  $('ex').innerHTML=Object.keys(EX).map(k=>{const on=k===exKey,src=ICONS&&ICONS[on?'dark':th][k];
-    return `<button data-k="${k}" aria-pressed="${on}">${src?`<img src="${src}" alt="">`:''}<span>${exName(k)}</span></button>`}).join('');
+  $('ex').innerHTML=Object.keys(EX).map(k=>{const on=k===exKey,src=`icons/${k}-${on?'dark':th}.png`;   // made by test/make_icons.cjs
+    return `<button data-k="${k}" aria-pressed="${on}"><img src="${src}" alt=""><span>${exName(k)}</span></button>`}).join('');
 }
 function baseText(k){
   const b=BASE[k];if(!b)return null;
@@ -423,18 +433,35 @@ window.__pc={get S(){return S},get BASE(){return BASE},get lang(){return lang},p
 let fileset=null;const bufs={};
 async function fetchModel(name,showProgress){
   if(bufs[name])return bufs[name];
-  const r=await fetch(name);if(!r.ok)throw new Error(t('dlFail',r.status));
+  const E=window.__early;let r=null;
+  if(E?.model===name&&E.file){r=await E.file.catch(()=>null);E.file=null}
+  if(!r?.ok)r=await fetch(name);
+  if(!r.ok)throw new Error(t('dlFail',r.status));
   const total=+r.headers.get('content-length')||0,rd=r.body.getReader(),parts=[];let got=0;
   for(;;){const {done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;
     if(showProgress){if(total)$('prog').style.width=Math.min(100,got/total*100)+'%';$('status').firstChild.textContent=t('loadingMB',(got/1048576).toFixed(1))}}
   const buf=new Uint8Array(got);let o=0;for(const c of parts){buf.set(c,o);o+=c.length}
   return bufs[name]=buf;
 }
+/* the engine is compiled once and shared: the speed test starts it up to four times */
+let engine;
+async function shareEngine(){
+  engine??=window.__early?.wasm||null;
+  const mod=engine&&await engine.catch(()=>null);
+  if(!mod){engine=null;return null}   // old browser or failed download: the library loads it by itself
+  let fail;const failed=new Promise((_,no)=>fail=no);failed.catch(()=>{});
+  self.Module={instantiateWasm(imports,done){WebAssembly.instantiate(mod,imports).then(done).catch(fail);return {}}};
+  return {failed};   // wrapped, or the caller's await would wait for it
+}
 async function createModel(model,delegate,showProgress=false){
   const buf=await fetchModel(`pose_landmarker_${model}.task`,showProgress);
   if(showProgress)$('status').firstChild.textContent=t('starting');
   fileset||=await FilesetResolver.forVisionTasks(new URL('wasm',location.href).href);
-  return PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetBuffer:buf,delegate},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:0.5,minPosePresenceConfidence:0.5,minTrackingConfidence:0.5});
+  const shared=await shareEngine();
+  const made=PoseLandmarker.createFromOptions(fileset,{baseOptions:{modelAssetBuffer:buf,delegate},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:0.5,minPosePresenceConfidence:0.5,minTrackingConfidence:0.5});
+  try{return await(shared?Promise.race([made,shared.failed]):made)}
+  catch(e){engine=null;throw e}   // next try goes the library's own way
+  finally{self.Module=undefined}
 }
 async function loadModel(){
   try{const m=await createModel('full','GPU',true);perf.delegate='GPU';return m}
@@ -455,6 +482,7 @@ function saveEngine(){try{localStorage.setItem(EKEY,JSON.stringify({model:perf.m
         if(ms>SLOW_MS)await pickFastest(card,ms);else perf.tried=[`full/${perf.delegate} ${Math.round(ms)}ms`];saveEngine()}
     }
     $('status').textContent='';
+    if(perf.tried)for(const k in bufs)delete bufs[k];   // choice made: give the memory of the downloaded models back
   }
   catch(e){console.error(e);$('status').textContent=t('loadFail',e.message||e)}
 })();

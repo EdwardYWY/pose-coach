@@ -12,7 +12,7 @@ function makeMats(dark) {
     near: new T.MeshStandardMaterial({ color: 0xff5a36, roughness: 0.55 }),
     floor: new T.MeshBasicMaterial({ color: dark ? 0x172526 : 0xe9efed }),
     wall: new T.MeshBasicMaterial({ color: dark ? 0x132021 : 0xf3f6f5 }),
-    grid: new T.LineDashedMaterial({ color: dark ? 0x3d5a5b : 0xb4c2bf, dashSize: 1, gapSize: 0 }),
+    grid: new T.LineDashedMaterial({ color: dark ? 0x3d5a5b : 0xb4c2bf, dashSize: 1, gapSize: 1 }),
     phone: new T.MeshStandardMaterial({ color: 0xff5a36, roughness: 0.45 }),
     stand: new T.MeshStandardMaterial({ color: dark ? 0x8a9896 : 0x56635f, roughness: 0.6 }),
     screen: new T.MeshBasicMaterial({ color: 0x111111 }),
@@ -108,15 +108,29 @@ function applyPose(F, ex, t) {
 // A room corner so up/down and directions are obvious: gridded floor plus two walls behind.
 // Each square is 50 cm, which also shows the phone distance.
 const ROOM = { x0: -1.5, x1: 1.5, z0: -1, z1: 2.5, h: 2, step: 0.5 };
-function gridLine(M, a, b) { const g = new T.BufferGeometry().setFromPoints([a, b]); const l = new T.Line(g, M.grid); l.computeLineDistances(); return l }
+// All grid lines in one draw call: a single strip whose jumps between lines fall into the material's gap
+// (distance 0.5 = inside the dash, drawn; 1.5 = inside the gap, not drawn).
+function gridLines(M, segs) {
+  const pts = [], dist = [];
+  segs.forEach(([a, b], i) => {
+    if (i) { pts.push(a); dist.push(1.5) }
+    pts.push(a, b); dist.push(0.5, 0.5);
+    if (i < segs.length - 1) { pts.push(b); dist.push(1.5) }
+  });
+  const l = new T.Line(new T.BufferGeometry().setFromPoints(pts), M.grid);
+  l.computeLineDistances(); const at = l.geometry.attributes.lineDistance; dist.forEach((d, i) => at.setX(i, d));
+  return l;
+}
 function buildRoom(M) {
   const { x0, x1, z0, z1, h, step } = ROOM, g = new T.Group(), V = (x, y, z) => new T.Vector3(x, y, z);
   const floor = new T.Mesh(new T.BoxGeometry(x1 - x0, 0.002, z1 - z0), M.floor); floor.position.set((x0 + x1) / 2, -0.002, (z0 + z1) / 2); g.add(floor);
   const back = new T.Mesh(new T.BoxGeometry(0.002, h, z1 - z0), M.wall); back.position.set(x0, h / 2, (z0 + z1) / 2); g.add(back);
   const side = new T.Mesh(new T.BoxGeometry(x1 - x0, h, 0.002), M.wall); side.position.set((x0 + x1) / 2, h / 2, z0); g.add(side);
-  for (let x = x0; x <= x1 + 1e-6; x += step) { g.add(gridLine(M, V(x, 0.001, z0), V(x, 0.001, z1))); g.add(gridLine(M, V(x, 0, z0 + 0.003), V(x, h, z0 + 0.003))) }
-  for (let z = z0; z <= z1 + 1e-6; z += step) { g.add(gridLine(M, V(x0, 0.001, z), V(x1, 0.001, z))); g.add(gridLine(M, V(x0 + 0.003, 0, z), V(x0 + 0.003, h, z))) }
-  for (let y = step; y <= h + 1e-6; y += step) { g.add(gridLine(M, V(x0 + 0.003, y, z0), V(x0 + 0.003, y, z1))); g.add(gridLine(M, V(x0, y, z0 + 0.003), V(x1, y, z0 + 0.003))) }
+  const segs = [];
+  for (let x = x0; x <= x1 + 1e-6; x += step) { segs.push([V(x, 0.001, z0), V(x, 0.001, z1)]); segs.push([V(x, 0, z0 + 0.003), V(x, h, z0 + 0.003)]) }
+  for (let z = z0; z <= z1 + 1e-6; z += step) { segs.push([V(x0, 0.001, z), V(x1, 0.001, z)]); segs.push([V(x0 + 0.003, 0, z), V(x0 + 0.003, h, z)]) }
+  for (let y = step; y <= h + 1e-6; y += step) { segs.push([V(x0 + 0.003, y, z0), V(x0 + 0.003, y, z1)]); segs.push([V(x0, y, z0 + 0.003), V(x1, y, z0 + 0.003)]) }
+  g.add(gridLines(M, segs));
   return g;
 }
 
@@ -139,7 +153,11 @@ function buildScene(dark, withPhone) {
     const scr = new T.Mesh(new T.BoxGeometry(0.16, 0.31, 0.004), M.screen); scr.position.z = -0.016; dev.add(scr);
     const stand = new T.Mesh(new T.CylinderGeometry(0.015, 0.015, 1, 10), M.stand); phone.add(stand); phone.stand = stand;
     scene.add(phone);
-    lines = new T.Group(); scene.add(lines); lines.mat = M.line;
+    lines = new T.Group(); scene.add(lines);
+    for (let i = 0; i < 2; i++) {   // moved in place every frame (new geometry each frame would pile up in graphics memory)
+      const l = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3(1, 0, 0)]), M.line);
+      l.computeLineDistances(); l.frustumCulled = false; lines.add(l);
+    }
   }
   return { scene, F, phone, lines, room };
 }
@@ -185,14 +203,14 @@ function placePhone(S, ex, F) {
   S.phone.position.set(x, y, z); S.phone.stand.scale.y = Math.max(0.01, y - 0.18); S.phone.stand.position.y = -(y - 0.18) / 2 - 0.18;
   S.phone.lookAt(x, y, 0); S.phone.rotateY(Math.PI); S.phone.dev.rotation.z = LANDSCAPE[ex] ? Math.PI / 2 : 0;
   // dashed view lines to head and feet
-  S.lines.clear();
-  const head = new T.Vector3(), foot = new T.Vector3();
-  F.torso.children[1].getWorldPosition(head); F.n.ft.getWorldPosition(foot);
-  if (ex === 'plank') { const tmp = head.clone(); head.copy(tmp); }
-  for (const p of [head, foot]) {
-    const g = new T.BufferGeometry().setFromPoints([new T.Vector3(x, y, z - 0.02), new T.Vector3(p.x, p.y, 0.15)]);
-    const ln = new T.Line(g, S.lines.mat); ln.computeLineDistances(); S.lines.add(ln);
-  }
+  const from = new T.Vector3(x, y, z - 0.02), to = [new T.Vector3(), new T.Vector3()];
+  F.torso.children[1].getWorldPosition(to[0]); F.n.ft.getWorldPosition(to[1]);
+  to.forEach((p, i) => {
+    p.z = 0.15;
+    const { position, lineDistance } = S.lines.children[i].geometry.attributes;
+    position.setXYZ(0, from.x, from.y, from.z); position.setXYZ(1, p.x, p.y, p.z); position.needsUpdate = true;
+    lineDistance.setX(1, from.distanceTo(p)); lineDistance.needsUpdate = true;
+  });
 }
 
 export function supported() {
@@ -249,10 +267,10 @@ export function createDemo(container, dark = true) {
     const s = (now - t0) / 1000;
     // down 1.4 s, hold 0.4 s, up 1.4 s, pause 0.8 s
     const cyc = s % 4, u = reduce ? 1 : cyc < 1.4 ? (1 - Math.cos(Math.PI * cyc / 1.4)) / 2 : cyc < 1.8 ? 1 : cyc < 3.2 ? (1 + Math.cos(Math.PI * (cyc - 1.8) / 1.4)) / 2 : 0;
+    if (!pts) { frameFor(); fit(cam, pts, DIR) }   // the camera only moves when the exercise or the size changes
     applyPose(S.F, ex, ex === 'plank' ? s / 4 : u);
     S.F.root.updateMatrixWorld(true);
     placePhone(S, ex, S.F);
-    if (!pts) frameFor(); fit(cam, pts, DIR);
     renderer.render(S.scene, cam);
     inset(container.clientWidth, container.clientHeight);
     raf = requestAnimationFrame(frame);
@@ -265,7 +283,7 @@ export function createDemo(container, dark = true) {
   };
 }
 
-// still images of each exercise for the buttons
+// still images of each exercise for the buttons (saved to site/icons by test/make_icons.cjs, not drawn on the phone)
 export function icons(dark) {
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   renderer.setPixelRatio(2); renderer.setSize(120, 84, false); renderer.outputColorSpace = T.SRGBColorSpace;
