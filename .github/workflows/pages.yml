@@ -19,6 +19,10 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      # phones keep the big files by name, so a wrong name would leave them on an old version: stop here instead
+      - run: node test/pack_models.mjs --check
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

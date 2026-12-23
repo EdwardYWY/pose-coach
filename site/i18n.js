@@ -1,7 +1,7 @@
 // All user-facing text, English (default) and Chinese. Shared by the page and coach.js.
 export const LANGS = { en: { name: 'English', voice: 'en-US' }, zh: { name: '中文', voice: 'zh-CN' } };
 export let lang = 'en';
-export function setLang(l) { lang = LANGS[l] ? l : 'en' }
+export function setLang(l) { lang = Object.keys(LANGS).includes(l) ? l : 'en' }
 export function t(key, ...a) {
   const v = (S[lang] && S[lang][key]) ?? S.en[key];
   if (v == null) return key;

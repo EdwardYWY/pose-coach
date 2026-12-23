@@ -1,5 +1,6 @@
 // Speed of pose detection per model / delegate, with Chrome CPU throttling to imitate a slow phone.
 // Usage: node test/speed/bench.cjs <frames dir with 0001.jpg...> <models dir> '[["full",542,1,"CPU"],["lite",542,4,"CPU"]]'
+// Models dir: node test/pack_models.mjs --unpack <models dir>
 // Each entry: model, input width, CPU slow-down factor, delegate. Frames: ffmpeg -i video -vf fps=24 dir/%04d.jpg
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
 const [frames, models, cfgArg] = process.argv.slice(2);

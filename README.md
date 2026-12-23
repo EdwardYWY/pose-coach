@@ -4,8 +4,11 @@
 
 用手机浏览器打开即可，不用下载。Open it in the phone's browser. Nothing to install.
 
-- `site/`：网页本体。`index.html` 页面，`coach.js` 判断逻辑（网页和测试共用），MediaPipe 模型与运行库。
+- `site/`：网页本体。`index.html` 页面，`app.js` 页面代码，`coach.js` 判断逻辑（网页和测试共用），MediaPipe 模型与运行库。
 - `test/`：离线测试。用 EC3D 数据集（ACCV 2022）的真实 OpenPose 检测结果与专家标注，直接调用 `site/coach.js`。
+
+## 安全检查
+`node test/security/check_page.cjs`：在真的浏览器里确认不向别的网站发送任何东西、粘贴的文字不能运行代码、按结束后摄像头真的关掉。
 
 ## 重新跑测试
 1. 下载 EC3D 原始数据（作者 Google Drive，见 github.com/Jacoo-Zhao/3D-Pose-Based-Feedback-For-Physical-Exercises）：`data.pickle`、`data_3D.pickle`

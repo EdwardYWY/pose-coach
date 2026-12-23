@@ -41,3 +41,23 @@ Now the first visit times the options on a picture of the 3D figure and remember
 
 The engine (.wasm) used to be downloaded and compiled again for every option in the speed test. Now it is compiled once and shared.
 Detection time per frame is unchanged.
+
+## Download size and start-up (2026-12-23, `load_speed.cjs`, CPU 4x slower)
+The test now copies GitHub Pages more closely: models are sent with gzip too, and after every publish all files count as new
+(Pages makes its etags from the publish time). Outside addresses are blocked by name lookup, because Playwright's `route()`
+switches the browser cache off. So these numbers cannot be compared with the table above.
+
+| | before | after |
+|---|---|---|
+| first visit, slow phone (tries both models) | 17.0 MB, 23.6 s (3 runs: 23.5 to 23.6) | 14.1 MB, 21.8 s (3 runs: 21.3 to 22.0) |
+| the same at 5 Mbit/s (1 run) | 44.8 s | 38.7 s |
+| first visit, faster phone (full model only) | 12.3 MB | 11.8 MB |
+| first visit after the site was published again, slow phone | 9.0 MB, 5.0 s | 0.3 MB, 1.5 s |
+| other return visits, slow phone | 0 MB, 1.4 s | 0 MB, 1.6 s (same within the noise in longer tests) |
+
+- full and lite carry the same "find the person" network, so it is stored once. Bytes are regrouped so that gzip packs them better. Results are
+  bit for bit the same as with Google's files (36 pictures of the 3D figure, both models).
+- `wasm-opt -Oz` makes the engine only 0.6% smaller after gzip, so it stays exactly as Google published it. three.js cannot be cut further with esbuild.
+- Tried and dropped: engine in Cache Storage (first 40 detections 6.6 s instead of 5.7 s, Chrome loses its optimized code);
+  loading three.js earlier (demo 0.2 s sooner, but the exercise part 0.1 to 0.4 s later).
+- About 16 of the 22 s on a slow phone's first visit are the one-time speed test, not the download.

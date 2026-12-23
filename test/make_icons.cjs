@@ -8,7 +8,7 @@ const srv=http.createServer((q,r)=>{if(q.url==='/'){r.setHeader('content-type','
   fs.mkdirSync(out,{recursive:true});
   for(const [th,dark] of [['dark',true],['light',false]]){
     const I=await p.evaluate(async d=>(await import('/figure.js')).icons(d),dark);
-    for(const k in I)fs.writeFileSync(path.join(out,`${k}-${th}.png`),Buffer.from(I[k].split(',')[1],'base64'));
+    for(const k in I)fs.writeFileSync(path.join(out,`${k}-${th}.webp`),Buffer.from(I[k].split(',')[1],'base64'));
   }
   await b.close();srv.close();
 });
