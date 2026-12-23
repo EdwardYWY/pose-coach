@@ -294,7 +294,7 @@ export function icons(dark) {
     applyPose(S.F, ex, ex === 'plank' ? 0 : 0.85); S.F.root.updateMatrixWorld(true);
     const cam = new T.PerspectiveCamera(30, 120 / 84, 0.1, 50);
     fit(cam, points(S), [0.35, 0.25, 1], 1.08);
-    renderer.render(S.scene, cam); out[ex] = renderer.domElement.toDataURL('image/png');
+    renderer.render(S.scene, cam); out[ex] = renderer.domElement.toDataURL('image/webp', 0.9);
   }
   renderer.dispose();
   return out;

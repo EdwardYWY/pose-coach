@@ -17,9 +17,18 @@
 - 慢的只有姿态识别模型。第一次打开时用 3D 小人的图片测速，从 full/lite × GPU/CPU 里选最快的，记在手机里（`posecoach_engine_v1`）；运行中太慢也会重新选。
 - `coach.js` 的滤波按时间窗口（`WIN`），不按帧数，这样每秒只有 3 到 5 帧的手机也能数对。离线测试可用 stride 参数模拟低帧率：`node test/eval_ec3d.js ec3d.json 30 6`。
 - 测速脚本和结果在 `test/speed/`。
-- 打开网页时，`index.html` 开头的小脚本（`window.__early`）马上同时下载模型和 `.wasm`；`.wasm` 只编译一次，测速时几个选项共用（`shareEngine`）。改模型文件名或 `posecoach_engine_v1` 的格式时，两处要一起改。
-- 动作图标是现成图片 `site/icons/`，不在手机上画。改了 3D 小人或加了动作，要重新运行 `node test/make_icons.cjs`。
+- 打开网页时，`site/early.js` 马上同时下载模型和 `.wasm`；`.wasm` 只编译一次，测速时几个选项共用（`shareEngine`）。改 `posecoach_engine_v1` 的格式时，`early.js` 和 `app.js` 要一起改。
+- 模型文件在 `site/models/`，由 `node test/pack_models.mjs <full.task> <lite.task>` 生成：full 和 lite 共用同一个「找人」网络（只存一份），识别结果和 Google 原版完全一样。不要手改 `early.js` 里的文件清单。
+- 大文件名里有内容的哈希，配合 `force-cache`，重新发布网站后手机不用再下载一遍。换了 `.wasm` 也要重新运行 `pack_models.mjs`；发布前会自动运行 `--check`，对不上就不发布。
+- `.wasm` 不要放进 Cache Storage：Chrome 会丢掉优化过的代码，每次打开后识别变慢。
+- 动作图标是现成图片 `site/icons/`（WebP），不在手机上画。改了 3D 小人或加了动作，要重新运行 `node test/make_icons.cjs`。
 - 不用网络字体（会卡住整个页面的显示），用手机自带字体。3D 演示每帧不要新建几何体，会一直占用显存。
+
+## 安全和隐私
+- MediaPipe 自带使用统计，会定时发给 Google。`index.html` 里的 Content-Security-Policy（`connect-src 'self'`）把它挡住了，页面上写的"所有东西都只在这台手机里"靠它才成立，不要放宽。
+- 因为这条规则，`index.html` 里不能写内联 `<script>`，也不能从别的网站加载东西。代码写在 `site/app.js`。
+- 保存的记录、粘贴进来的"正确动作"都当作不可信：先经过 `cleanBase`，显示时用 `textContent`，不要直接拼进 `innerHTML`。
+- 改了网页后运行 `node test/security/check_page.cjs`（约一分钟）。
 
 ## 蹲不够深
 - 往下蹲了但没到计数深度就站起来：也算一次，并语音提醒「再蹲深一点」。录了标准时：比标准浅 `CFG.shallowTol`（12°，只用 dev 组选的）以上就提醒；标准本身浅的人不会被一直念。
