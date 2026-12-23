@@ -1,5 +1,9 @@
 # 健身动作实时提醒（网页版）
 
+**打开网页 / Open the app: https://edwardywy.github.io/pose-coach/**
+
+用手机浏览器打开即可，不用下载。Open it in the phone's browser. Nothing to install.
+
 - `site/`：网页本体。`index.html` 页面，`coach.js` 判断逻辑（网页和测试共用），MediaPipe 模型与运行库。
 - `test/`：离线测试。用 EC3D 数据集（ACCV 2022）的真实 OpenPose 检测结果与专家标注，直接调用 `site/coach.js`。
 
