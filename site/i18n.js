@@ -240,7 +240,8 @@ S.en.evidence = `
     <tr><td ${td}>Lunge: leaning forward</td><td ${td}>almost never</td><td ${td}>not tested, the videos had no such mistakes</td></tr>
   </table></div>
   <p class="muted">In short: it seldom warns by mistake, but it misses some problems. It is a helper, not a coach. The people in the test videos were young. For older people, use the "Coach: Right / Problem" buttons after each rep to see how well it works for you. It cannot see a rounded or arched back.</p>
-  <p class="muted">Sources: BlazePose (Bazarevsky 2020); JMIR 2026, BlazePose compared with a hand measuring tool; EC3D (Zhao and others, ACCV 2022); Pose Trainer (Chen and Yang 2018); PoseRAC (2023); FormCoach (2025); squats for older adults, PMC11587132.</p>`;
+  <p class="muted">Sources: BlazePose (Bazarevsky 2020); JMIR 2026, BlazePose compared with a hand measuring tool; EC3D (Zhao and others, ACCV 2022); Pose Trainer (Chen and Yang 2018); PoseRAC (2023); FormCoach (2025); squats for older adults, PMC11587132.</p>
+  <p class="muted">The person in the example: the squat movement is averaged from recordings of 6 people by Dai Zhiqiang, <a href="https://zenodo.org/records/18859797">Zenodo 18859797</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, with changes. The body is from the Blender Studio Human Base Meshes by Dan Ulrich (CC0).</p>`;
 S.zh.evidence = `
   <p>手机摄像头会找到你的肩、胯、膝盖和脚踝，帮你数次数。先请教练看着，录几次<b>你自己的正确动作</b>。以后每一次都和它比，差得多了才出声提醒。所有东西都只在这台手机里，视频不会传出去。</p>
   <ul>
@@ -260,4 +261,5 @@ S.zh.evidence = `
     <tr><td ${td}>弓步：身子往前倾</td><td ${td}>几乎没有</td><td ${td}>没测试过，视频里没有这种错误</td></tr>
   </table></div>
   <p class="muted">简单说：它很少提醒错，但有些问题会看不出来。它只是帮手，不能代替教练。测试视频里都是年轻人。年纪大的人，可以在每次动作后面点"教练：对 / 有问题"，看看它对你准不准。它看不到弓背或塌腰。</p>
-  <p class="muted">参考：BlazePose（Bazarevsky 2020）；JMIR 2026，BlazePose 和量角器比较；EC3D（Zhao 等，ACCV 2022）；Pose Trainer（Chen 和 Yang 2018）；PoseRAC（2023）；FormCoach（2025）；老年人深蹲，PMC11587132。</p>`;
+  <p class="muted">参考：BlazePose（Bazarevsky 2020）；JMIR 2026，BlazePose 和量角器比较；EC3D（Zhao 等，ACCV 2022）；Pose Trainer（Chen 和 Yang 2018）；PoseRAC（2023）；FormCoach（2025）；老年人深蹲，PMC11587132。</p>
+  <p class="muted">示范的人：深蹲动作取自 Dai Zhiqiang 公开的录制数据（6 个人的平均，有改动），<a href="https://zenodo.org/records/18859797">Zenodo 18859797</a>，<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。身体模型来自 Blender Studio Human Base Meshes，作者 Dan Ulrich（CC0）。</p>`;

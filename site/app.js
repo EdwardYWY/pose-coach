@@ -117,10 +117,14 @@ function draw(res){
 /* 3D demo figure (loaded separately so the page still works without WebGL) */
 let demo=null;
 const dark=()=>matchMedia('(prefers-color-scheme: dark)').matches;
-import('./figure.js').then(F=>{
-  if(!F.supported())return;
-  try{demo=F.createDemo($('demo'),true);demo.set(exKey);demo.label(t('phoneView'));if(!$('empty').hidden)demo.start()}catch(e){console.error(e)}
-}).catch(e=>console.error(e));
+import('./figure.js').then(async F=>{
+  if(!F.supported())throw new Error('no 3D');
+  const {loadPerson}=await import('./person.js');
+  demo=F.createDemo($('demo'),true,loadPerson());demo.set(exKey);demo.label(t('phoneView'));if(!$('empty').hidden)demo.start();
+}).catch(e=>{   // no 3D on this phone: a still picture of the exercise
+  console.warn(e);const i=new Image();i.alt='';i.style.cssText='width:100%;height:100%;object-fit:contain;padding:12%';$('demo').replaceChildren(i);
+  demo={set(k){i.src=`icons/${k}-dark.webp`},label(){},start(){},stop(){}};demo.set(exKey);
+});
 
 /* status line; keeps the progress bar in it while the files are still loading */
 const note=x=>{if($('prog'))$('status').firstChild.textContent=x;else $('status').textContent=x};

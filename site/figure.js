@@ -1,6 +1,7 @@
-// 3D demo figure: a simple mannequin that shows each exercise and where to put the phone.
-// Also renders small still images used as the exercise icons.
+// 3D demo: a person shows each exercise, and where to put the phone. The person comes from person.js.
+// The simple drawn figure below takes over when the person cannot be shown. It is also used for the exercise icons and the speed test.
 import * as T from './three.min.js';
+import { buildPerson } from './person.js';
 
 const L = { torso: 0.5, neck: 0.07, head: 0.115, upper: 0.29, fore: 0.27, thigh: 0.44, shin: 0.43, ankle: 0.07, hipW: 0.1, shW: 0.17 };
 const R = { limb: 0.055, leg: 0.065, torso: 0.13 };
@@ -197,14 +198,14 @@ function fit(cam, pts, dir, pad = 1.12) {
   cam.position.copy(c).addScaledVector(d, dist); cam.lookAt(c);
 }
 
-function placePhone(S, ex, F) {
+function placePhone(S, ex, F, P) {   // P: the person, if there is one
   if (!S.phone) return;
   const [x, y, z] = PHONE[ex];
   S.phone.position.set(x, y, z); S.phone.stand.scale.y = Math.max(0.01, y - 0.18); S.phone.stand.position.y = -(y - 0.18) / 2 - 0.18;
   S.phone.lookAt(x, y, 0); S.phone.rotateY(Math.PI); S.phone.dev.rotation.z = LANDSCAPE[ex] ? Math.PI / 2 : 0;
   // dashed view lines to head and feet
   const from = new T.Vector3(x, y, z - 0.02), to = [new T.Vector3(), new T.Vector3()];
-  F.torso.children[1].getWorldPosition(to[0]); F.n.ft.getWorldPosition(to[1]);
+  if (P) { P.spot('head', to[0]); P.spot('foot', to[1]) } else { F.torso.children[1].getWorldPosition(to[0]); F.n.ft.getWorldPosition(to[1]) }
   to.forEach((p, i) => {
     p.z = 0.15;
     const { position, lineDistance } = S.lines.children[i].geometry.attributes;
@@ -217,8 +218,10 @@ export function supported() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')) } catch (e) { return false }
 }
 
-// animated demo inside a container element
-export function createDemo(container, dark = true) {
+// Animated demo inside a container element. body: a promise from loadPerson(). The room stays empty while it loads, but not for
+// longer than WAIT: then the drawn figure starts, and the person replaces it later.
+const WAIT = 1500;
+export function createDemo(container, dark = true, body = null) {
   const renderer = new T.WebGLRenderer({ antialias: true, alpha: true });
   renderer.setPixelRatio(Math.min(1.5, devicePixelRatio || 1));
   renderer.outputColorSpace = T.SRGBColorSpace;
@@ -251,7 +254,15 @@ export function createDemo(container, dark = true) {
     S.phone.visible = true; S.lines.visible = true;
     label.style.top = (H - y - ih - b - 18) + 'px';
   }
-  let ex = 'squat', on = false, t0 = performance.now(), raf = 0, pts = null;
+  let ex = 'squat', on = false, t0 = performance.now(), raf = 0, pts = null, P = null;
+  const drawn = () => { S.F.root.visible = !P };
+  const giveUp = e => { if (!P) return; console.warn('drawn figure instead:', e); S.scene.remove(P.root); P = null; drawn() };
+  if (body) {
+    S.F.root.visible = false;
+    const late = setTimeout(drawn, WAIT);
+    renderer.debug.onShaderError = () => giveUp('this graphics chip cannot draw the person');
+    body.then(D => { P = buildPerson(D, dark); S.scene.add(P.root); t0 = performance.now() }).catch(e => console.warn('drawn figure instead:', e)).finally(() => { clearTimeout(late); drawn() });
+  }
   const DIR = [1.25, 0.7, 1.25];
   const frameFor = () => { pts = []; for (const u of [0, 0.5, 1]) { applyPose(S.F, ex, ex === 'plank' ? 0.25 * u : u); S.F.root.updateMatrixWorld(true); placePhone(S, ex, S.F); pts.push(...points(S)) }
     // keep the bottom-right corner free for the phone's-view picture
@@ -264,13 +275,13 @@ export function createDemo(container, dark = true) {
     if (!on) return;
     if (now - last < 30) { raf = requestAnimationFrame(frame); return }   // ~30 fps is plenty and saves battery
     last = now;
-    const s = (now - t0) / 1000;
+    const s = Math.max(0, now - t0) / 1000;   // the time of a picture can be a little before t0
     // down 1.4 s, hold 0.4 s, up 1.4 s, pause 0.8 s
     const cyc = s % 4, u = reduce ? 1 : cyc < 1.4 ? (1 - Math.cos(Math.PI * cyc / 1.4)) / 2 : cyc < 1.8 ? 1 : cyc < 3.2 ? (1 + Math.cos(Math.PI * (cyc - 1.8) / 1.4)) / 2 : 0;
     if (!pts) { frameFor(); fit(cam, pts, DIR) }   // the camera only moves when the exercise or the size changes
-    applyPose(S.F, ex, ex === 'plank' ? s / 4 : u);
-    S.F.root.updateMatrixWorld(true);
-    placePhone(S, ex, S.F);
+    if (P) try { P.pose(ex, s, reduce); P.root.updateMatrixWorld(true) } catch (e) { giveUp(e) }
+    if (!P) { applyPose(S.F, ex, ex === 'plank' ? s / 4 : u); S.F.root.updateMatrixWorld(true) }
+    placePhone(S, ex, S.F, P);
     renderer.render(S.scene, cam);
     inset(container.clientWidth, container.clientHeight);
     raf = requestAnimationFrame(frame);
