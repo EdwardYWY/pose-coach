@@ -232,7 +232,7 @@ S.en.evidence = `
     <tr><th style="text-align:left;padding:4px 8px">What it checks</th><th ${td}>Good reps it wrongly warned about</th><th ${td}>Mistakes it noticed</th></tr>
     <tr><td ${td}>Counting reps (phone at the side)</td><td colspan="2" ${td}>Squat 69 of 69, lunge 63 of 63</td></tr>
     <tr><td ${td}>Squat: knees falling inward (phone in front)</td><td ${td}>0%</td><td ${td}>about 6 in 10</td></tr>
-    <tr><td ${td}>Squat: knees too far forward (after recording good form)</td><td ${td}>0%</td><td ${td}>22 of 26 (the expert marked these reps as leaning forward)</td></tr>
+    <tr><td ${td}>Squat: knees too far forward (after recording good form)</td><td ${td}>0%</td><td ${td}>not tested, the expert did not mark this mistake in the videos. It did speak up in 22 of 26 reps marked as leaning forward</td></tr>
     <tr><td ${td}>Squat: not low enough (after recording good form)</td><td ${td}>2 of 24</td><td ${td}>21 of 22</td></tr>
     <tr><td ${td}>Lunge: not low enough (after recording good form)</td><td ${td}>0%</td><td ${td}>3 in 4</td></tr>
     <tr><td ${td}>Plank: hips too low or too high</td><td ${td}>0%</td><td ${td}>about half</td></tr>
@@ -252,7 +252,7 @@ S.zh.evidence = `
     <tr><th style="text-align:left;padding:4px 8px">查什么</th><th ${td}>做对了却被提醒</th><th ${td}>做错了被发现</th></tr>
     <tr><td ${td}>数次数（手机在侧面）</td><td colspan="2" ${td}>深蹲 69 次全数对，弓步 63 次全数对</td></tr>
     <tr><td ${td}>深蹲：膝盖往里倒（手机在前面）</td><td ${td}>0%</td><td ${td}>大约 10 次发现 6 次</td></tr>
-    <tr><td ${td}>深蹲：膝盖太往前（录了正确动作）</td><td ${td}>0%</td><td ${td}>26 次里 22 次（专家给这些动作标的是身子往前倾）</td></tr>
+    <tr><td ${td}>深蹲：膝盖太往前（录了正确动作）</td><td ${td}>0%</td><td ${td}>没测试过，专家没有在视频里标这种错误。标成身子往前倾的 26 次里，它提醒了 22 次</td></tr>
     <tr><td ${td}>深蹲：蹲得不够低（录了正确动作）</td><td ${td}>24 次里 2 次</td><td ${td}>22 次里 21 次</td></tr>
     <tr><td ${td}>弓步：蹲得不够低（录了正确动作）</td><td ${td}>0%</td><td ${td}>4 次发现 3 次</td></tr>
     <tr><td ${td}>平板：屁股太低或太高</td><td ${td}>0%</td><td ${td}>大约一半</td></tr>
