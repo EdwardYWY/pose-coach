@@ -33,7 +33,7 @@ function zip(files, time) {
   return Buffer.concat([...parts, cd, e]);
 }
 async function unpack(model) {
-  globalThis.window = globalThis; await import(early); const E = globalThis.__early, f = k => new Uint8Array(fs.readFileSync(path.join(site, E.files[k][0])));
+  globalThis.window = globalThis; await import(new URL('../site/early.js', import.meta.url)); const E = globalThis.__early, f = k => new Uint8Array(fs.readFileSync(path.join(site, E.files[k][0])));
   return Buffer.from(E.join(f('person'), f(model)));   // the same code the phone runs
 }
 

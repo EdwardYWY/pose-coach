@@ -190,7 +190,7 @@ S.en.info = {
       'To check if your knees fall inward, do one more set <b>facing</b> the phone. Record your good form for this too.',
       'Your whole body, head to feet, must be on the screen. Wear clothes that are not baggy, and turn on the lights.'],
     checks: ['Counts your reps', 'Not low enough: it says "Go a little deeper" when you do not go as low as your good form, or when you only bend a little', 'Knees falling inward (phone in front): it tells you when your knees move close together',
-      'Knees too far forward (phone at your side, after you record your good form)', 'Leaning forward (phone at your side): only when it is very clear. This one has not been tested yet.'],
+      'Knees too far forward (phone at your side, after you record your good form)', 'Leaning forward (phone at your side): only when it is very clear. In our tests it noticed very deep leaning, but missed most of the smaller mistakes.'],
     cant: 'It cannot check: a rounded or arched back, heels coming up, or which way your knees point.' },
   lunge: {
     setup: ['Stand the phone up tall on your <b>left or right side</b>, not in front of you. Put it 2 to 3 meters away, about as high as your waist. It should see the <b>side</b> of your body.',
@@ -208,7 +208,7 @@ S.zh.info = {
     setup: ['手机竖着放在你的<b>左边或右边</b>，不要放在前面。离你 2 到 3 米，和腰差不多高。要能拍到你的<b>侧身</b>，就像图里小框「手机看到的画面」那样。',
       '想看膝盖有没有往里倒，就<b>面对</b>手机再做一组。这个方向也要录一次正确动作。',
       '从头到脚都要在画面里。穿不要太宽松的衣服，开灯。'],
-    checks: ['数次数', '蹲得不够低：没有平时正确动作蹲得低，或者只弯一点就站起来，会说「再蹲深一点」', '膝盖往里倒（手机放前面）：两个膝盖靠得太近时会提醒', '膝盖太往前（手机放侧面，录了正确动作才查）', '身子往前倾（手机放侧面）：只提醒很明显的。这一项还没测试过。'],
+    checks: ['数次数', '蹲得不够低：没有平时正确动作蹲得低，或者只弯一点就站起来，会说「再蹲深一点」', '膝盖往里倒（手机放前面）：两个膝盖靠得太近时会提醒', '膝盖太往前（手机放侧面，录了正确动作才查）', '身子往前倾（手机放侧面）：只提醒很明显的。测试时，倾得很厉害的都发现了，不太明显的大多没发现。'],
     cant: '查不了：弓背或塌腰、脚跟抬起来、膝盖朝哪个方向。' },
   lunge: {
     setup: ['手机竖着放在你的<b>左边或右边</b>，不要放在前面。离你 2 到 3 米，和腰差不多高。要能拍到你的<b>侧身</b>。', '原地弓步或往后退一步都可以，可以扶着椅子。'],
@@ -232,11 +232,12 @@ S.en.evidence = `
     <tr><th style="text-align:left;padding:4px 8px">What it checks</th><th ${td}>Good reps it wrongly warned about</th><th ${td}>Mistakes it noticed</th></tr>
     <tr><td ${td}>Counting reps (phone at the side)</td><td colspan="2" ${td}>Squat 69 of 69, lunge 63 of 63</td></tr>
     <tr><td ${td}>Squat: knees falling inward (phone in front)</td><td ${td}>0%</td><td ${td}>about 6 in 10</td></tr>
-    <tr><td ${td}>Squat: knees too far forward</td><td ${td}>0%</td><td ${td}>about 7 in 10</td></tr>
+    <tr><td ${td}>Squat: knees too far forward (after recording good form)</td><td ${td}>0%</td><td ${td}>not tested, the expert did not mark this mistake in the videos. It did speak up in 22 of 26 reps marked as leaning forward</td></tr>
     <tr><td ${td}>Squat: not low enough (after recording good form)</td><td ${td}>2 of 24</td><td ${td}>21 of 22</td></tr>
     <tr><td ${td}>Lunge: not low enough (after recording good form)</td><td ${td}>0%</td><td ${td}>3 in 4</td></tr>
     <tr><td ${td}>Plank: hips too low or too high</td><td ${td}>0%</td><td ${td}>about half</td></tr>
-    <tr><td ${td}>Squat and lunge: leaning forward</td><td ${td}>almost never</td><td ${td}>not tested, the videos had no such mistakes</td></tr>
+    <tr><td ${td}>Squat: leaning forward</td><td ${td}>0%</td><td ${td}>2 of 26. In a second public set (17 people): 10 of 10 with very deep leaning</td></tr>
+    <tr><td ${td}>Lunge: leaning forward</td><td ${td}>almost never</td><td ${td}>not tested, the videos had no such mistakes</td></tr>
   </table></div>
   <p class="muted">In short: it seldom warns by mistake, but it misses some problems. It is a helper, not a coach. The people in the test videos were young. For older people, use the "Coach: Right / Problem" buttons after each rep to see how well it works for you. It cannot see a rounded or arched back.</p>
   <p class="muted">Sources: BlazePose (Bazarevsky 2020); JMIR 2026, BlazePose compared with a hand measuring tool; EC3D (Zhao and others, ACCV 2022); Pose Trainer (Chen and Yang 2018); PoseRAC (2023); FormCoach (2025); squats for older adults, PMC11587132.</p>`;
@@ -251,11 +252,12 @@ S.zh.evidence = `
     <tr><th style="text-align:left;padding:4px 8px">查什么</th><th ${td}>做对了却被提醒</th><th ${td}>做错了被发现</th></tr>
     <tr><td ${td}>数次数（手机在侧面）</td><td colspan="2" ${td}>深蹲 69 次全数对，弓步 63 次全数对</td></tr>
     <tr><td ${td}>深蹲：膝盖往里倒（手机在前面）</td><td ${td}>0%</td><td ${td}>大约 10 次发现 6 次</td></tr>
-    <tr><td ${td}>深蹲：膝盖太往前</td><td ${td}>0%</td><td ${td}>大约 10 次发现 7 次</td></tr>
+    <tr><td ${td}>深蹲：膝盖太往前（录了正确动作）</td><td ${td}>0%</td><td ${td}>没测试过，专家没有在视频里标这种错误。标成身子往前倾的 26 次里，它提醒了 22 次</td></tr>
     <tr><td ${td}>深蹲：蹲得不够低（录了正确动作）</td><td ${td}>24 次里 2 次</td><td ${td}>22 次里 21 次</td></tr>
     <tr><td ${td}>弓步：蹲得不够低（录了正确动作）</td><td ${td}>0%</td><td ${td}>4 次发现 3 次</td></tr>
     <tr><td ${td}>平板：屁股太低或太高</td><td ${td}>0%</td><td ${td}>大约一半</td></tr>
-    <tr><td ${td}>深蹲和弓步：身子往前倾</td><td ${td}>几乎没有</td><td ${td}>没测试过，视频里没有这种错误</td></tr>
+    <tr><td ${td}>深蹲：身子往前倾</td><td ${td}>0%</td><td ${td}>26 次里 2 次。另一组公开数据（17 个人）里，倾得很厉害的 10 次全发现</td></tr>
+    <tr><td ${td}>弓步：身子往前倾</td><td ${td}>几乎没有</td><td ${td}>没测试过，视频里没有这种错误</td></tr>
   </table></div>
   <p class="muted">简单说：它很少提醒错，但有些问题会看不出来。它只是帮手，不能代替教练。测试视频里都是年轻人。年纪大的人，可以在每次动作后面点"教练：对 / 有问题"，看看它对你准不准。它看不到弓背或塌腰。</p>
   <p class="muted">参考：BlazePose（Bazarevsky 2020）；JMIR 2026，BlazePose 和量角器比较；EC3D（Zhao 等，ACCV 2022）；Pose Trainer（Chen 和 Yang 2018）；PoseRAC（2023）；FormCoach（2025）；老年人深蹲，PMC11587132。</p>`;

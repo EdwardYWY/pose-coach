@@ -167,7 +167,13 @@ function loop(){
   requestAnimationFrame(loop);
 }
 function show(){$('empty').hidden=true;demo&&demo.stop();cv.classList.remove('off');$('hud').hidden=false}
-function stopAll(){saveHist();running=false;$('cam').textContent=t('start');stopRec();if(stream){stream.getTracks().forEach(x=>x.stop());stream=null}video.pause();try{wake&&wake.release()}catch(e){}}
+function stopAll(){saveHist();running=false;$('cam').textContent=t('start');stopRec();if(stream){stream.getTracks().forEach(x=>x.stop());stream=null}video.pause();letSleep()}
+
+/* keep the screen on. The browser drops this when the page is hidden, so ask again when it comes back */
+let wakeAsk=0;   // only the newest request may keep its lock; an answer that comes too late is given back at once
+function letSleep(){wakeAsk++;try{wake?.release()}catch(e){}wake=null}
+async function keepAwake(){letSleep();const n=wakeAsk;try{const w=await navigator.wakeLock?.request('screen');if(n===wakeAsk)wake=w;else w?.release()}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running&&mode==='cam')keepAwake()});
 
 let opening=false;   // a second tap while the camera opens must not open it twice: "Stop" would only switch one off
 async function startCam(){
@@ -180,9 +186,8 @@ async function startCam(){
   finally{opening=false}
   video.srcObject=stream;video.removeAttribute('src');mode='cam';await video.play();
   $('flip').disabled=false;$('recBtn').disabled=!window.MediaRecorder;$('vctl').classList.remove('on');show();resetState();
-  try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
   $('status').textContent=t('stepBack');$('cam').textContent=t('stop');
-  running=true;loop();
+  running=true;keepAwake();loop();
 }
 const urls={};   // the latest address of each kind; the one before it is released
 const newURL=(kind,blob)=>{if(urls[kind])URL.revokeObjectURL(urls[kind]);return urls[kind]=URL.createObjectURL(blob)};
