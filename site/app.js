@@ -167,10 +167,12 @@ function loop(){
   requestAnimationFrame(loop);
 }
 function show(){$('empty').hidden=true;demo&&demo.stop();cv.classList.remove('off');$('hud').hidden=false}
-function stopAll(){saveHist();running=false;$('cam').textContent=t('start');stopRec();if(stream){stream.getTracks().forEach(x=>x.stop());stream=null}video.pause();try{wake&&wake.release()}catch(e){}}
+function stopAll(){saveHist();running=false;$('cam').textContent=t('start');stopRec();if(stream){stream.getTracks().forEach(x=>x.stop());stream=null}video.pause();letSleep()}
 
 /* keep the screen on. The browser drops this when the page is hidden, so ask again when it comes back */
-async function keepAwake(){try{const w=await navigator.wakeLock?.request('screen');if(running)wake=w;else w?.release()}catch(e){}}
+let wakeAsk=0;   // only the newest request may keep its lock; an answer that comes too late is given back at once
+function letSleep(){wakeAsk++;try{wake?.release()}catch(e){}wake=null}
+async function keepAwake(){letSleep();const n=wakeAsk;try{const w=await navigator.wakeLock?.request('screen');if(n===wakeAsk)wake=w;else w?.release()}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running&&mode==='cam')keepAwake()});
 
 let opening=false;   // a second tap while the camera opens must not open it twice: "Stop" would only switch one off
