@@ -55,7 +55,7 @@ body.on{overflow:hidden}
 #pic{grid-area:1/1/2/3;position:relative}
 #cv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 #count{grid-area:1/1;align-self:start;justify-self:start;z-index:1;margin:8px;background:rgba(11,21,22,.74);border-radius:14px;padding:6px 14px;line-height:1.1}
-#count b{font-size:clamp(72px,24vmin,150px);font-weight:900;display:block;font-variant-numeric:tabular-nums}
+#count b{font-size:clamp(72px,24vmin,150px);font-weight:900;display:block;flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
 #count.hold b{font-size:clamp(44px,15.5vmin,150px)}
 #count span{font-size:16px}
 #view{grid-area:1/2;align-self:start;z-index:1;margin:8px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
@@ -68,7 +68,7 @@ body.on{overflow:hidden}
 #act{grid-area:3/1/4/3;position:sticky;bottom:0;z-index:2;background:var(--deep);display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px}
 #vctl{grid-column:1/3;display:flex;gap:8px;align-items:center}
 #seek{flex:1 1 60px;accent-color:var(--acc);height:44px}
-@media (orientation:landscape){#live{grid-template:max-content minmax(max-content,1fr) max-content/minmax(0,1fr) max(280px,38vw)}#pic{grid-area:1/1/4/2}#count{grid-area:1/2;background:none;padding-block:0;display:flex;align-items:baseline;gap:10px}#count b{font-size:clamp(56px,min(22vmin,12vw),240px)}#count.hold b{font-size:clamp(44px,min(8vw,26vmin),150px)}#view{grid-area:1/1;justify-self:end}#cue{grid-area:2/2;min-height:0;margin-top:0;font-size:clamp(24px,7.4vmin,44px)}#act{grid-area:3/2}#vctl{flex-wrap:wrap}}
+@media (orientation:landscape){#live{grid-template:max-content minmax(max-content,1fr) max-content/minmax(0,1fr) max(280px,38vw)}#pic{grid-area:1/1/4/2}#count{grid-area:1/2;background:none;padding-block:0;display:flex;align-items:center;gap:10px}#count b{font-size:clamp(56px,min(22vmin,12vw),240px)}#count.hold b{font-size:clamp(44px,min(8vw,26vmin),150px)}#view{grid-area:1/1;justify-self:end}#cue{grid-area:2/2;min-height:0;margin-top:0;font-size:clamp(24px,7.4vmin,44px)}#act{grid-area:3/2}#vctl{flex-wrap:wrap}}
 @media (max-width:300px){#live{grid-template-rows:minmax(215px,1fr) max-content max-content}#count{padding:4px 8px}#count b{font-size:50px}#view{grid-area:1/1/2/3;align-self:end;flex-flow:row wrap;justify-content:end}#act{grid-template-columns:1fr}#vctl{grid-column:1;flex-wrap:wrap}}
 
 /* everything else, behind "More": this one scrolls */

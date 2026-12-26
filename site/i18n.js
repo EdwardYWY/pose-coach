@@ -63,7 +63,7 @@ S.en = {
   backup: 'Moving to a new phone? Copy your good form here', stdData: 'Saved good form',
   showStd: 'Show saved good form', importStd: 'Use the text above', copyBtn: 'Copy', copiedShort: 'Copied', badFormat: 'This text is not right. Nothing was changed.',
   // log
-  goodForm: 'Good form', totalHold: 'Total time held', warnedTime: 'Time with a reminder',
+  goodForm: 'Time in good form', totalHold: 'Total time held', warnedTime: 'Time with a reminder',
   plankLogNote: 'The timer only runs while your body is straight like your good form. It stops when your hips drop or go up.',
   doneReps: 'Reps done', warnedReps: 'Reps with a reminder',
   repsEmpty: 'Each rep shows up here. Your coach can mark each one "Right" or "Problem". Below, it then shows how often the app agreed with the coach.',
@@ -150,7 +150,7 @@ S.zh = {
   calHow: (hold, n, s) => (hold ? `点「录正确动作」，教练说姿势对了，就保持 ${s} 秒。` : `点「录正确动作」，教练看着做 ${n} 次正确的。`) + '没录之前，只提醒很明显的错误。这些只存在这台手机里。',
   backup: '换新手机？在这里复制你的正确动作', stdData: '存好的正确动作',
   showStd: '显示存好的正确动作', importStd: '用上面这段文字', copyBtn: '复制', copiedShort: '复制好了', badFormat: '这段文字不对，什么都没改。',
-  goodForm: '姿势正确', totalHold: '一共撑了', warnedTime: '被提醒的时间',
+  goodForm: '姿势正确的时间', totalHold: '一共撑了', warnedTime: '被提醒的时间',
   plankLogNote: '身体和你的正确姿势一样直的时候才计时。屁股掉下去或者翘起来，就暂停。',
   doneReps: '做了几次', warnedReps: '被提醒几次',
   repsEmpty: '每做一次，这里就记一次。教练可以在每一次后面点「对」或「有问题」，下面会算出这个工具和教练有多一致。',

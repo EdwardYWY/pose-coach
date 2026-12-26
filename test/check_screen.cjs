@@ -39,6 +39,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
   // parts of the exercise screen that lie on each other, or text that runs out of its box
   const mess=p=>p.evaluate(()=>{const e=['count','view','cue','act'].map(x=>document.getElementById(x)),o=[];document.getElementById('live').scrollTo(0,9999);const r=e.map(x=>x.getBoundingClientRect());
     for(let i=0;i<4;i++){if(e[i].scrollWidth>e[i].clientWidth+1||e[i].id==='cue'&&e[i].scrollHeight>e[i].clientHeight+1)o.push(e[i].id+' runs over');for(let j=0;j<i;j++)if(Math.min(r[i].right,r[j].right)-Math.max(r[i].left,r[j].left)>1&&Math.min(r[i].bottom,r[j].bottom)-Math.max(r[i].top,r[j].top)>1)o.push(e[j].id+' on '+e[i].id)}
+    const n=document.getElementById('n');if(n.offsetHeight>1.5*parseFloat(getComputedStyle(n).fontSize))o.push('number in two lines');
     const L=document.getElementById('live');if(L.scrollWidth>L.clientWidth)o.push('too wide');L.scrollTo(0,0);if(r[3].height>innerHeight/2||e[3].getBoundingClientRect().bottom>innerHeight+1)o.push('Stop out of sight');return o});
   async function screens(){
     const p=await open(),wrong=[],tight=[];const look=async n=>{for(const [w,h] of [[360,640],[390,844],[640,360],[844,320],[844,390],[1280,800]]){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(120);const o=await outside(p);if(o.length)wrong.push(`${n} ${w}x${h}: ${o}`)}};
@@ -48,7 +49,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
     await p.setViewportSize({width:390,height:844});await start(p);await p.evaluate(()=>{window.requestAnimationFrame=()=>0});   // hold the picture still
     const texts=await p.evaluate(async()=>{const I=await import('/i18n.js'),out=[],keep=I.lang;for(const l of ['en','zh']){I.setLang(l);for(const k of ['stepBack','noPerson','far','turnSide','viewAngled','lean_squat','kneefwd','valgus','lean_lunge','sag','pike','deeper','deep','plankSteady','plankDown','plankNoBase','calDone','calPlankDone','calCancel','calAgain','oneCam','flipFail','backNoVoice'])out.push(I.t(k));
       out.push(I.t('calHold',10),I.t('calProg',0,5),I.t('videoDoneHold','12:45'),I.t('videoDoneReps',100))}I.setLang(keep);return out});
-    for(const [cls,n] of [['hold','12:45'],['','100']]){await p.evaluate(([c,n])=>{document.getElementById('count').className=c;document.getElementById('n').textContent=n},[cls,n]);
+    for(const [cls,n] of [['hold','12:45'],['','100']]){await p.evaluate(async([c,n])=>{const {t}=await import('/i18n.js');document.getElementById('count').className=c;document.getElementById('n').textContent=n;document.getElementById('unit').textContent=t(c?'goodForm':'doneReps')},[cls,n]);
       for(const [w,h] of [[195,422],[320,480],[360,640],[390,844],[640,360],[844,320],[844,390],[1280,800]]){await p.setViewportSize({width:w,height:h});await p.waitForTimeout(60);
         for(const x of texts){await p.evaluate(x=>{document.getElementById('cue').textContent=x},x);const o=[...await mess(p),...(w>=360?await outside(p):[])];if(o.length)tight.push(`${w}x${h} ${n} "${x}": ${o}`)}}}
     ok('everything fits without scrolling',!wrong.length,wrong.join('; '));
