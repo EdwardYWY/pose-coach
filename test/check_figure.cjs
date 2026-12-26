@@ -27,6 +27,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
       await p.setInputFiles('#file',{name:ex+'.webm',mimeType:'video/webm',buffer:Buffer.from(v,'base64')});
       await p.waitForFunction(()=>/checked/.test(document.getElementById('status').textContent),null,{timeout:40000});
       const r=await p.evaluate(()=>({n:__pc.S.n,hold:__pc.S.goodHold,knee:__pc.S.reps.map(x=>Math.round(x.k)),lean:__pc.S.reps.map(x=>Math.round(x.t)),said:[...__said]}));
+      await p.click('#stop');
       ok(`${ex}: the coach accepts the example`,(reps?r.n===reps:r.hold>4)&&!r.said.length,reps?`${r.n} of ${reps} counted, knee ${r.knee.join(', ')}, lean ${r.lean.join(', ')} degrees${r.said.length?', said: '+r.said:''}`:`held ${r.hold.toFixed(1)} of ${sec} s${r.said.length?', said: '+r.said:''}`);
     }
     await p.close();missing=true;
