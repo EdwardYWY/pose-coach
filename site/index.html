@@ -16,57 +16,71 @@
 <link rel="preload" as="script" href="wasm/vision_wasm_internal.js" crossorigin="anonymous">
 <script type="module" src="app.js"></script>
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1a1b);--ink:light-dark(#14201f,#eef3f1);--soft:light-dark(#56635f,#a5b3b0);--line:light-dark(#dfe6e4,#25393a);--card:light-dark(#f2f6f5,#152425);--acc:#ff5a36;--ok:#1fb57a;--deep:#0b1516}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* plain colours and a media query, because older browsers do not know light-dark() */
+:root{color-scheme:light dark;--bg:#fff;--ink:#14201f;--soft:#56635f;--line:#dfe6e4;--card:#f2f6f5;--acc:#ff5a36;--link:#c2371a;--ok:#1fb57a;--deep:#0b1516;--warnB:#ffe3da;--warnT:#a3290d;--okB:#d9f5e9;--okT:#0d6b45;--infoB:#e6eef7;--infoT:#24507a}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1a1b;--ink:#eef3f1;--soft:#a5b3b0;--line:#25393a;--card:#152425;--link:#ff8a6b;--warnB:#4a2219;--warnT:#ffb7a3;--okB:#143d2c;--okT:#8be3bb;--infoB:#1c2d40;--infoT:#a9cdf2}}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
+html,body{height:100%}
+body{margin:0;overflow-wrap:break-word;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow-x:clip}
 .scroll{overflow-x:auto}
-main{max-width:1100px;margin:0 auto;padding:0 16px 40px}
-header{padding:18px 0 8px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+/* The start screen fills the window exactly; the example takes what is left. With very large text or a tiny window it grows and scrolls instead of cutting anything off. */
+main{max-width:1100px;margin:0 auto;padding:10px 16px;min-height:100%;min-height:100dvh;display:flex;flex-direction:column;gap:10px}
+main header,#panel header{display:flex;justify-content:space-between;align-items:center;gap:12px}
 #lang{flex:none}
-h1{font-size:clamp(28px,6vw,44px);line-height:1.05;margin:0 0 6px;font-weight:900}
-header p{margin:0;color:var(--soft);max-width:62ch}
-#ex{display:flex;gap:8px;padding:10px 0 12px}
-#ex button{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:16px;padding:8px 14px;min-width:92px}
+h1{font-size:28px;line-height:1.05;margin:0;font-weight:900}
+#ex{flex:none;display:flex;gap:8px}
+#ex button{flex:1 0 5rem;display:flex;flex-direction:column;align-items:center;gap:0;border-radius:16px;padding:6px 4px}
 #ex img{width:72px;height:50px;display:block}
 button{font:inherit;font-size:16px;min-height:44px;padding:8px 16px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 button.main{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
 button.big{width:100%;min-height:56px;font-size:20px}
-button.link{background:none;border:0;color:var(--acc);font-weight:700;padding:0 4px;min-height:44px;text-decoration:underline}
-#calHint{margin:8px 0;font-size:15px}
-#more{margin-top:6px}#more summary{color:var(--soft);min-height:44px;display:flex;align-items:center}
-details.card summary{cursor:pointer;min-height:32px}
 button.sm{min-height:36px;padding:4px 12px;font-size:14px}
 button:disabled{opacity:.45;cursor:default}
-#stage{position:relative;background:var(--deep);border-radius:18px;overflow:hidden;min-height:min(60vh,540px);display:grid;place-items:center;color:#eef3f1}
-#cv{display:block;max-width:100%;max-height:74vh;width:auto;height:auto}
-#cv.off{display:none}
-#hud{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:12px}
-#top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
-#count{background:rgba(11,21,22,.74);border-radius:14px;padding:4px 14px;line-height:1}
-#count b{font-size:clamp(44px,12vw,76px);font-weight:900;display:block}
-#count span{font-size:14px;color:#a5b3b0}
-#meter{background:rgba(11,21,22,.74);border-radius:12px;padding:8px 12px;font-size:14px;text-align:right;white-space:pre-line}
-#cue{align-self:center;max-width:94%;background:rgba(11,21,22,.82);border-radius:14px;padding:10px 16px;font-size:clamp(18px,4.6vw,26px);font-weight:700;text-align:center}
-#cue.bad{background:rgba(176,44,20,.92)}
-#cue.good{background:rgba(16,120,80,.9)}
-#cue.cal{background:rgba(20,70,130,.9)}
-#empty{width:100%;text-align:center;padding:0 0 18px}
-#demo{width:100%;height:min(46vh,380px)}
-#empty p{margin:6px auto;color:#c9d4d2;max-width:560px;padding:0 16px}
-#ctl{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0 4px}
-#vctl{display:none;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 0 0}
-#vctl.on{display:flex}
-#seek{flex:1 1 200px;accent-color:var(--acc);height:44px}
-#status{color:var(--soft);font-size:14px;margin:8px 0;min-height:1.5em}
-#rec a{color:var(--acc);font-weight:700}
+#stage{flex:1 1 0;min-height:240px;background:var(--deep);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;color:#eef3f1;text-align:center}
+#demo{flex:1 1 0;min-height:0;width:100%}
+#emptyTip{margin:0;padding:6px 16px 12px;flex:none}
+#ctl{flex:none;display:flex;flex-direction:column;gap:8px}
+#ctl .row{margin:0;flex-wrap:nowrap}#cal{flex:1}
+#ctl p{margin:0;font-size:14px}#status:empty{display:none}
+#safe{color:var(--soft)}
+@media (orientation:landscape) and (max-height:600px) and (min-width:560px){main{display:grid;grid-template:auto auto 1fr/minmax(0,1fr) min(320px,52%);column-gap:16px}#stage{grid-area:1/1/4/2;min-height:190px}#ex button{flex-basis:0;padding:4px}#ex img{width:58px;height:40px}}
+
+/* exercise screen: picture, count, one message, stop. Nothing lies over the body except the count in the corner. */
+body.on{overflow:hidden}
+#live{position:fixed;inset:0;background:var(--deep);color:#eef3f1;display:grid;grid-template:minmax(190px,1fr) max-content max-content/minmax(0,1fr) auto;overflow:auto}
+#live button:not(.main){background:rgba(11,21,22,.82);border-color:#5d7476;color:#eef3f1}
+#pic{grid-area:1/1/2/3;position:relative}
+#cv{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#count{grid-area:1/1;align-self:start;justify-self:start;z-index:1;margin:8px;background:rgba(11,21,22,.74);border-radius:14px;padding:6px 14px;line-height:1.1}
+#count b{font-size:clamp(72px,24vmin,150px);font-weight:900;display:block;flex:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+#count.hold b{font-size:clamp(44px,15.5vmin,150px)}
+#count span{font-size:16px}
+#view{grid-area:1/2;align-self:start;z-index:1;margin:8px;display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+#recOn{background:#b8321b;border-radius:999px;padding:4px 12px}
+#cue{grid-area:2/1/3/3;min-height:3.9em;margin:8px 8px 0;border-radius:14px;padding:6px 14px;font-size:clamp(26px,7.4vmin,44px);line-height:1.2;font-weight:900;display:grid;place-items:center;text-align:center}
+#cue::first-letter{text-transform:uppercase}
+#cue.bad{background:#b02c14}
+#cue.good{background:#10784f}
+#cue.cal{background:#144682}
+#act{grid-area:3/1/4/3;position:sticky;bottom:0;z-index:2;background:var(--deep);display:grid;grid-template-columns:1fr auto;gap:8px;padding:8px}
+#vctl{grid-column:1/3;display:flex;gap:8px;align-items:center}
+#seek{flex:1 1 60px;accent-color:var(--acc);height:44px}
+@media (orientation:landscape){#live{grid-template:max-content minmax(max-content,1fr) max-content/minmax(0,1fr) max(280px,38vw)}#pic{grid-area:1/1/4/2}#count{grid-area:1/2;background:none;padding-block:0;display:flex;align-items:center;gap:10px}#count b{font-size:clamp(56px,min(22vmin,12vw),240px)}#count.hold b{font-size:clamp(44px,min(8vw,26vmin),150px)}#view{grid-area:1/1;justify-self:end}#cue{grid-area:2/2;min-height:0;margin-top:0;font-size:clamp(24px,7.4vmin,44px)}#act{grid-area:3/2}#vctl{flex-wrap:wrap}}
+@media (max-width:300px){#live{grid-template-rows:minmax(215px,1fr) max-content max-content}#count{padding:4px 8px}#count b{font-size:50px}#view{grid-area:1/1/2/3;align-self:end;flex-flow:row wrap;justify-content:end}#act{grid-template-columns:1fr}#vctl{grid-column:1;flex-wrap:wrap}}
+
+/* everything else, behind "More": this one scrolls */
+#panel:not([open]){display:none}
+#panel{position:fixed;inset:0;z-index:9;display:block;margin:0 auto;width:100%;max-width:760px;height:100%;max-height:none;border:0;padding:12px 16px 24px;background:var(--bg);color:var(--ink);overflow:auto;overscroll-behavior:contain}
+#panel header{position:sticky;top:-12px;margin:-12px 0 0;padding:12px 0 8px;background:var(--bg);z-index:1}
+#panel>*{margin-bottom:16px}#panel>p:empty{display:none}
+#panel::backdrop{background:var(--deep)}
+body:not(.on) .on,body.on .off{display:none}
+#rec a{color:var(--link);font-weight:700}
 .bar{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:6px;max-width:420px}
 .bar i{display:block;height:100%;background:var(--acc);width:0}
-.cols{display:grid;gap:16px;margin-top:12px}
-section.card{background:var(--card);border-radius:16px;padding:16px 18px}
 h2{font-size:21px;margin:0 0 8px;line-height:1.2}
 h3{font-size:16px;margin:14px 0 4px}
 ul{margin:4px 0;padding-left:1.2em}
@@ -78,9 +92,9 @@ li{margin:3px 0}
 #sum div span{font-size:13px;color:var(--soft)}
 #reps{padding:0;margin:0}
 #reps li{list-style:none;padding:10px 0;border-top:1px solid var(--line)}
-.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;margin:2px 4px 0 0;background:light-dark(#ffe3da,#4a2219);color:light-dark(#a3290d,#ffb7a3)}
-.tag.ok{background:light-dark(#d9f5e9,#143d2c);color:light-dark(#0d6b45,#8be3bb)}
-.tag.info{background:light-dark(#e6eef7,#1c2d40);color:light-dark(#24507a,#a9cdf2)}
+.tag{display:inline-block;font-size:13px;padding:1px 8px;border-radius:999px;margin:2px 4px 0 0;background:var(--warnB);color:var(--warnT)}
+.tag.ok{background:var(--okB);color:var(--okT)}
+.tag.info{background:var(--infoB);color:var(--infoT)}
 .coach{display:inline-flex;gap:6px;margin-left:6px;vertical-align:middle}
 .coach button[aria-pressed=true].no{background:#b8321b;border-color:#b8321b}
 .coach button[aria-pressed=true].yes{background:var(--ok);border-color:var(--ok)}
@@ -89,8 +103,6 @@ li{margin:3px 0}
 textarea{width:100%;font:13px/1.4 ui-monospace,monospace;min-height:80px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px}
 details{margin-top:10px}
 summary{cursor:pointer;min-height:32px}
-footer{margin-top:20px;font-size:14px;color:var(--soft)}
-footer a{color:inherit}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -103,60 +115,57 @@ footer a{color:inherit}
 
 <nav id="ex" class="scroll" data-ta="pickEx"></nav>
 
-<section id="stage" data-ta="stage">
-  <canvas id="cv" class="off"></canvas>
-  <div id="empty">
-    <div id="demo" role="img" data-ta="demoAlt"></div>
-    <p id="emptyTip"></p>
-    <p class="muted" data-t="pressStart"></p>
-  </div>
-  <div id="hud" hidden>
-    <div id="top"><div id="count"><b id="n">0</b><span id="unit"></span></div><div id="meter"></div></div>
-    <div id="cue"></div>
-  </div>
+<section id="stage">
+  <div id="demo" role="img" data-ta="demoAlt"></div>
+  <p id="emptyTip"></p>
 </section>
 
 <div id="ctl">
   <button id="cam" class="main big" data-t="start"></button>
-  <p id="calHint" hidden><span data-t="noBaseHint"></span> <button id="cal" class="link" data-t="recordStd"></button></p>
-  <details id="more"><summary data-t="more"></summary>
-    <div class="row">
-      <button id="flip" class="sm" disabled data-t="flip"></button>
-      <button id="up" class="sm" data-t="up"></button>
-      <button id="voice" class="sm" aria-pressed="true"></button>
-      <button id="recBtn" class="sm" disabled></button>
-      <button id="recal" class="sm" data-t="recal"></button>
-      <button id="reset" class="sm" data-t="reset"></button>
-      <button id="copy" class="sm" data-t="copy"></button>
-      <button id="dl" class="sm" data-t="dl"></button>
-    </div>
-    <input id="file" type="file" accept="video/*" hidden>
-  </details>
+  <div class="row"><button id="cal" data-t="recordStd"></button><button id="more" data-t="more"></button></div>
+  <p id="status">Getting ready... <span class="bar"><i id="prog"></i></span></p>
+  <p id="safe" data-t="safe"></p>
 </div>
-<div id="vctl"><button id="play"></button><input id="seek" type="range" min="0" max="1000" value="0" data-ta="seek"><button id="rate"></button></div>
-<p id="status">Getting ready... <span class="bar"><i id="prog"></i></span></p>
-<p id="rec" class="muted"></p>
+</main>
 
-<div class="cols">
-  <details class="card" id="guideBox"><summary><b data-t="howTo"></b></summary><div id="guide"></div></details>
-  <section class="card">
+<!-- the exercise screen: only what helps from 2 to 3 meters away -->
+<section id="live" data-ta="stage" hidden>
+  <div id="pic"><canvas id="cv"></canvas></div>
+  <div id="count"><b id="n">0</b><span id="unit"></span></div>
+  <div id="view"><button id="flip"></button><button id="full" hidden></button><span id="recOn" data-t="recording" hidden></span></div>
+  <div id="cue"></div>
+  <div id="act">
+    <div id="vctl" hidden><button id="play"></button><input id="seek" type="range" min="0" max="1000" value="0" data-ta="seek"><button id="rate"></button></div>
+    <button id="stop" class="main big" data-t="stop"></button><button id="moreLive" data-t="more"></button>
+  </div>
+</section>
+
+<!-- everything else -->
+<dialog id="panel" data-ta="more">
+  <header><h2 data-t="more"></h2><button id="closePanel" data-t="close"></button></header>
+  <div class="row" id="tools">
+    <button id="voice" class="sm" aria-pressed="true"></button>
+    <button id="recBtn" class="sm on"></button>
+    <button id="recal" class="sm on" data-t="recordStd"></button>
+    <button id="reset" class="sm on" data-t="reset"></button>
+    <button id="up" class="sm off" data-t="up"></button>
+    <button id="copy" class="sm off" data-t="copy"></button>
+    <button id="dl" class="sm off" data-t="dl"></button>
+  </div>
+  <input id="file" type="file" accept="video/*" hidden>
+  <p id="rec"></p>
+  <p id="noFull" data-t="noFull" hidden></p>
+  <section>
     <h2 data-t="thisSet"></h2>
     <div id="sum"></div>
     <ul id="reps"></ul>
     <div id="acc" hidden></div>
     <h3 data-t="earlier"></h3><ul id="hist" class="muted"></ul>
   </section>
-</div>
-
-<details class="card" style="margin-top:16px">
-  <summary><b data-t="evidenceSum"></b></summary>
-  <div id="evidence"></div>
-</details>
-
-<footer>
+  <details id="guideBox"><summary><b data-t="howTo"></b></summary><div id="guide"></div></details>
+  <details><summary><b data-t="evidenceSum"></b></summary><div id="evidence"></div></details>
   <p data-th="footer"></p>
-</footer>
-</main>
+</dialog>
 
 </body>
 </html>

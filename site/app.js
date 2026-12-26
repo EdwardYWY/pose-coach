@@ -22,7 +22,7 @@ function applyLang(){
   $('evidence').innerHTML=t('evidence');
   $('voice').textContent=voiceOn?t('voiceOn'):t('voiceOff');
   $('recBtn').textContent=rec?t('stopRecVideo'):t('recVideo');
-  $('cam').textContent=running&&mode==='cam'?t('stop'):t('start');
+  viewButtons();
   $('play').textContent=video.ended?t('replay'):video.paused?t('resume'):t('pause');
   $('rate').textContent=t('speed',video.playbackRate===1?'1×':'0.5×');
   if(!lm&&$('status').firstChild?.nodeType===3)$('status').firstChild.textContent=t('loading');
@@ -44,7 +44,7 @@ let BASE={};try{BASE=cleanBase(JSON.parse(localStorage.getItem(BKEY)))}catch(e){
 const saveBase=()=>{try{localStorage.setItem(BKEY,JSON.stringify(BASE))}catch(e){}};
 
 let exKey='squat',lm=null,running=false,mode=null,facing='user',stream=null,voiceOn=true,wake=null,S=null,said={},rec=null,chunks=[];
-function resetState(){saveHist();S=new Session(exKey,BASE,new Date().toLocaleDateString());S.sid=String(Date.now());S.when=new Date().toLocaleString();said={};$('n').textContent=EX[exKey].hold?'0:00':'0';renderLog();setCue(t('ready'),'')}
+function resetState(){saveHist();S=new Session(exKey,BASE,new Date().toLocaleDateString());S.sid=String(Date.now());S.when=new Date().toLocaleString();said={};noteEnd=0;$('n').textContent=EX[exKey].hold?'0:00':'0';renderLog();setCue('','')}
 /* practice history, kept on this phone */
 const HKEY='posecoach_hist_v1';
 const loadHist=()=>{try{const h=JSON.parse(localStorage.getItem(HKEY));return Array.isArray(h)?h:[]}catch(e){return []}};
@@ -80,17 +80,15 @@ function unlockVoice(){if(voiceUnlocked||!('speechSynthesis' in window))return;v
 const setText=(id,x)=>{const el=$(id);x=String(x);if(el.textContent!==x)el.textContent=x};   // no layout work when nothing changed
 function setCue(text,cls){const c=$('cue');setText('cue',text);if(c.className!==(cls||''))c.className=cls||''}
 
-function meterText(m){
-  // plain words only: which side the phone sees, and what it compares with
-  const v=m.view==='front'?t('viewFront'):m.view==='side'?t('viewSide'):t('viewAngled');
-  return [v,m.base?t('cmpMine'):t('cmpGeneric')].join('\n');
-}
+/* a message about the phone itself: it stays for some seconds, so the next correction does not wipe it away at once */
+let noteEnd=0;
+function tell(text){setCue(text,'bad');noteEnd=performance.now()+6000}
 
 function analyze(res,now){
   const pose=res.landmarks&&res.landmarks[0];
   const o=S.step(pose||null,cv.width,cv.height,now);
-  if(o.meter)setText('meter',meterText(o.meter));
-  if(o.cue)setCue(o.cue,o.cls);
+  if(o.view==='angled'&&!o.cls&&!S.n&&!S.goodHold)o.cue=t('viewAngled');   // before the first rep: say how to stand
+  if((o.cue!=null||o.rep)&&now>noteEnd)setCue(o.cue||'',o.cue?o.cls:'');
   if(o.say)say(...o.say);
   if(o.calDone){saveBase();renderGuide()}
   if(EX[exKey].hold)setText('n',fmt(S.goodHold));else if(o.rep){$('n').textContent=S.n;saveReps()}
@@ -117,10 +115,14 @@ function draw(res){
 /* 3D demo figure (loaded separately so the page still works without WebGL) */
 let demo=null;
 const dark=()=>matchMedia('(prefers-color-scheme: dark)').matches;
-import('./figure.js').then(F=>{
-  if(!F.supported())return;
-  try{demo=F.createDemo($('demo'),true);demo.set(exKey);demo.label(t('phoneView'));if(!$('empty').hidden)demo.start()}catch(e){console.error(e)}
-}).catch(e=>console.error(e));
+import('./figure.js').then(async F=>{
+  if(!F.supported())throw new Error('no 3D');
+  const {loadPerson}=await import('./person.js');
+  demo=F.createDemo($('demo'),true,loadPerson());demo.set(exKey);demo.label(t('phoneView'));if(!$('stage').hidden)demo.start();
+}).catch(e=>{   // no 3D on this phone: a still picture of the exercise
+  console.warn(e);const i=new Image();i.alt='';i.style.cssText='width:100%;height:100%;object-fit:contain;padding:12%';$('demo').replaceChildren(i);
+  demo={set(k){i.src=`icons/${k}-dark.webp`},label(){},start(){},stop(){}};demo.set(exKey);
+});
 
 /* status line; keeps the progress bar in it while the files are still loading */
 const note=x=>{if($('prog'))$('status').firstChild.textContent=x;else $('status').textContent=x};
@@ -154,20 +156,39 @@ async function pickFastest(input,curMs){
   if(best.m!==lm){const old=lm;lm=best.m;perf.model=best.model;perf.delegate=best.delegate;try{old.close()}catch(e){}$('status').textContent=t('fastModel')}
 }
 const SLOW_MS=80;   // slower than ~12 detections per second
-function loop(){
-  if(!running)return;
+function loop(mine){   // mine: the run it belongs to, so an old loop ends when a new one starts
+  if(!running||run!==mine)return;
   if(video.readyState>=2&&video.currentTime!==lastVT&&lm){
     lastVT=video.currentTime;
-    if(cv.width!==video.videoWidth||cv.height!==video.videoHeight){cv.width=video.videoWidth;cv.height=video.videoHeight}
+    if(cv.width!==video.videoWidth||cv.height!==video.videoHeight){stopRec();cv.width=video.videoWidth;cv.height=video.videoHeight}
     const now=performance.now();
     let res=null;const d0=performance.now();try{res=lm.detectForVideo(video,now)}catch(e){console.error(e)}trackSpeed(performance.now()-d0);
     draw(res);analyze(res||{},now);
     if(mode==='file'&&video.duration)$('seek').value=Math.round(1000*video.currentTime/video.duration);
   }
-  requestAnimationFrame(loop);
+  requestAnimationFrame(()=>loop(mine));
 }
-function show(){$('empty').hidden=true;demo&&demo.stop();cv.classList.remove('off');$('hud').hidden=false}
-function stopAll(){saveHist();running=false;$('cam').textContent=t('start');stopRec();if(stream){stream.getTracks().forEach(x=>x.stop());stream=null}video.pause();letSleep()}
+/* older browsers do not know dialogs: there it is a plain box over the page */
+function morePanel(on){const p=$('panel');if(p.hasAttribute('open')===on)return;if(p.showModal)on?p.showModal():p.close();else p.toggleAttribute('open',on)}
+/* two screens: start (example, buttons) and exercise (picture, count, one message) */
+function screen(on){
+  document.body.classList.toggle('on',on);document.querySelector('main').hidden=on;$('live').hidden=!on;
+  if(on){demo&&demo.stop();morePanel(false);$('vctl').hidden=mode!=='file';$('recBtn').disabled=mode!=='cam'||!window.MediaRecorder;viewButtons()}
+  else{leaveFull();demo&&demo.start()}
+}
+/* Full screen. An iPhone cannot do this for a web page, so there is no button there, only a tip under "More". */
+const canFull=!!(document.fullscreenEnabled&&document.documentElement.requestFullscreen);
+$('full').hidden=!canFull;
+$('noFull').hidden=canFull||!/iPhone/.test(navigator.userAgent)||/CriOS|FxiOS|EdgiOS/.test(navigator.userAgent);
+const leaveFull=()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})};
+document.addEventListener('fullscreenchange',viewButtons);
+function viewButtons(){
+  $('full').textContent=t(document.fullscreenElement?'leaveFull':'full');
+  $('flip').hidden=mode!=='cam';$('flip').textContent=t(facing==='user'?'toBack':'toFront');
+}
+let run=0;   // goes up with every stop, so a camera that opens too late can tell nobody is waiting for it
+const release=s=>s?.getTracks().forEach(x=>x.stop());
+function stopAll(){run++;S?.cancelCal();saveHist();running=false;stopRec();video.onloadeddata=video.onended=video.onerror=null;release(stream);stream=null;video.pause();letSleep()}
 
 /* keep the screen on. The browser drops this when the page is hidden, so ask again when it comes back */
 let wakeAsk=0;   // only the newest request may keep its lock; an answer that comes too late is given back at once
@@ -176,18 +197,52 @@ async function keepAwake(){letSleep();const n=wakeAsk;try{const w=await navigato
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running&&mode==='cam')keepAwake()});
 
 let opening=false;   // a second tap while the camera opens must not open it twice: "Stop" would only switch one off
+/* Opens a camera and waits for its first picture. Gives false when "Stop" came first (then nothing stays on), throws when it does not work. */
+async function openCam(v,mine){
+  const s=await navigator.mediaDevices.getUserMedia({video:{...v,width:{ideal:640},height:{ideal:480}},audio:false});
+  if(run!==mine){release(s);return false}
+  stream=s;video.srcObject=s;
+  try{await video.play()}catch(e){release(s);if(run!==mine)return false;stream=null;throw e}
+  if(run!==mine){release(s);return false}
+  s.getVideoTracks()[0].onended=()=>{if(stream===s)toStart(t('camLost'))};   // permission taken back, or another app took the camera
+  return true;
+}
+const camNow=()=>stream.getVideoTracks()[0].getSettings();
+function toStart(text){stopAll();saveReps();screen(false);$('status').textContent=text}
 async function startCam(){
   unlockVoice();
-  if(!lm){note(t('modelWait'));return}
-  if(opening)return;
-  opening=true;stopAll();
-  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:640},height:{ideal:480}},audio:false})}
-  catch(e){$('status').textContent=t('camFail',e&&e.name||t('unknown'));return}
+  if(!lm){note(t('modelWait'));return false}
+  if(opening)return false;
+  opening=true;stopAll();const mine=run;
+  try{if(!await openCam({facingMode:facing},mine))return false}
+  catch(e){if(run===mine)toStart(t('camFail',e&&e.name||t('unknown')));return false}
   finally{opening=false}
-  video.srcObject=stream;video.removeAttribute('src');mode='cam';await video.play();
-  $('flip').disabled=false;$('recBtn').disabled=!window.MediaRecorder;$('vctl').classList.remove('on');show();resetState();
-  $('status').textContent=t('stepBack');$('cam').textContent=t('stop');
-  running=true;keepAwake();loop();
+  facing=camNow().facingMode||facing;   // a device may give the other one
+  mode='cam';$('status').textContent='';screen(true);resetState();setCue(t('stepBack'),'');
+  running=true;keepAwake();loop(mine);return true;
+}
+/* The other camera, during an exercise. Most phones cannot open both at once, so the old one is closed first and opened again if the new one fails.
+   Only the drawing is mirrored (front camera), never what the coach measures, so left and right stay the person's own. */
+async function flip(){
+  if(opening||!running||mode!=='cam')return;
+  opening=true;const mine=run,t0=performance.now(),had=facing,want=had==='user'?'environment':'user',id=camNow().deviceId;
+  try{
+    const cams=(await navigator.mediaDevices.enumerateDevices().catch(()=>[])).filter(d=>d.kind==='videoinput');if(run!==mine)return;
+    if(cams.length===1){tell(t('oneCam'));return}
+    // some devices do not say which way a camera looks: then try the ones that were not in use, but never take a second one of the same side
+    const tries=[{facingMode:{exact:want}},...cams.filter(d=>id&&d.deviceId&&d.deviceId!==id).map(d=>({deviceId:{exact:d.deviceId}}))];
+    let ok=false;release(stream);stream=null;
+    for(const v of tries){
+      try{if(!await openCam(v,mine))return;if((camNow().facingMode||want)===want){ok=true;break}release(stream);stream=null}
+      catch(e){if(e?.name!=='OverconstrainedError')break}
+    }
+    if(!ok)try{if(!await openCam(id?{deviceId:{exact:id}}:{facingMode:had},mine))return}
+      catch(e){if(run===mine)toStart(t('camFail',e&&e.name||t('unknown')));return}
+    if(ok)facing=want;
+    const cal=S.cal,now=performance.now();S.moved(now);viewButtons();
+    if(ok)S.cancelCal();else if(cal)cal.start+=now-t0;   // same camera again: recording the good form goes on
+    if(!ok)tell(t('flipFail'));else if(cal)tell(t('calAgain'));else if(want==='environment'&&!voiceOn)tell(t('backNoVoice'));else setCue('','');
+  }finally{opening=false}
 }
 const urls={};   // the latest address of each kind; the one before it is released
 const newURL=(kind,blob)=>{if(urls[kind])URL.revokeObjectURL(urls[kind]);return urls[kind]=URL.createObjectURL(blob)};
@@ -195,12 +250,12 @@ function startFile(f){
   unlockVoice();
   if(!lm){note(t('modelWait'));return}
   if(opening)return;
-  stopAll();video.srcObject=null;video.src=newURL('video',f);mode='file';
-  $('flip').disabled=true;$('recBtn').disabled=true;$('vctl').classList.add('on');show();resetState();
-  video.onloadeddata=()=>{video.play();running=true;loop()};
-  video.onended=()=>{$('play').textContent=t('replay');$('status').textContent=EX[exKey].hold?t('videoDoneHold',fmt(S.goodHold)):t('videoDoneReps',S.n);renderLog()};
+  stopAll();const mine=run;mode='file';$('status').textContent='';screen(true);resetState();
+  video.onerror=()=>toStart(t('fileFail'));
+  video.onloadeddata=()=>{video.onloadeddata=null;video.play().catch(()=>{});running=true;loop(mine)};
+  video.onended=()=>{$('play').textContent=t('replay');$('status').textContent=EX[exKey].hold?t('videoDoneHold',fmt(S.goodHold)):t('videoDoneReps',S.n);renderLog();setCue($('status').textContent,'good')};
   $('play').textContent=t('pause');
-  $('status').textContent=t('videoBusy');
+  video.srcObject=null;video.src=newURL('video',f);
 }
 
 /* recording for coach */
@@ -212,10 +267,10 @@ function startRec(){
     rec.onstop=()=>{const blob=new Blob(chunks,{type:rec.mimeType||'video/webm'}),ext=(rec.mimeType||'').includes('mp4')?'mp4':'webm';
       const a=document.createElement('a');a.href=newURL('rec',blob);chunks=[];a.download=`${t('recFile')}-${Date.now()}.${ext}`;a.textContent=t('recLink',(blob.size/1048576).toFixed(1));
       $('rec').replaceChildren(t('recReady'),a,t('recAfter'));rec=null};
-    rec.start(1000);$('recBtn').textContent=t('stopRecVideo');$('recBtn').setAttribute('aria-pressed','true');$('rec').textContent=t('recording');
+    rec.start(1000);$('recBtn').textContent=t('stopRecVideo');$('recBtn').setAttribute('aria-pressed','true');$('rec').textContent='';$('recOn').hidden=false;
   }catch(e){$('rec').textContent=t('recUnsupported')}
 }
-function stopRec(){if(rec&&rec.state!=='inactive')rec.stop();$('recBtn').textContent=t('recVideo');$('recBtn').setAttribute('aria-pressed','false')}
+function stopRec(){$('recOn').hidden=true;if(rec&&rec.state!=='inactive')rec.stop();$('recBtn').textContent=t('recVideo');$('recBtn').setAttribute('aria-pressed','false')}
 
 /* UI */
 function renderTabs(){
@@ -236,8 +291,8 @@ function renderGuide(){
   <h3>${t('myStd')}</h3><ul id="base">${bl}</ul>
   <p class="muted">${t('calHow',E.hold,CAL_N,CAL_SEC)}</p>
   <details><summary class="muted">${t('backup')}</summary><textarea id="bjson" aria-label="${t('stdData')}"></textarea><div class="row"><button class="sm" id="bexp">${t('showStd')}</button><button class="sm" id="bimp">${t('importStd')}</button><button class="sm" id="bcopy">${t('copyBtn')}</button></div></details>`;
-  $('calHint').hidden=keys.some(([k])=>BASE[k]);
-  $('emptyTip').innerHTML=I.setup[0];$('unit').textContent=E.hold?t('goodForm'):t('doneReps');
+  $('cal').hidden=keys.some(([k])=>BASE[k]);
+  $('emptyTip').innerHTML=I.place;$('count').className=E.hold?'hold':'';$('unit').textContent=E.hold?t('goodForm'):t('doneReps');
 }
 function renderLog(){
   const E=EX[exKey];
@@ -263,25 +318,30 @@ function csv(){
   const rows=allReps().map(r=>[r.when,exName(r.ex),r.i,t(r.view),r.k??'',r.t??'',r.s??'',r.v??'',(r.msgs||r.alerts).map(x=>t(x)).join(' '),(r.info||[]).map(x=>t(x)).join(' '),r.coach==='ok'?t('csvOk'):r.coach==='bad'?t('csvBad'):'',r.base?t('csvMine'):t('csvGeneric')]);
   return [t('csvHead'),...rows];
 }
-function renderAll(){applyLang();demo&&demo.label(t('phoneView'));renderTabs();renderGuide();renderLog();renderHist();if(!running)setCue(t('ready'),'')}
+function renderAll(){applyLang();demo&&demo.label(t('phoneView'));renderTabs();renderGuide();renderLog();renderHist()}
 $('lang').addEventListener('click',()=>{setLang(lang==='en'?'zh':'en');try{localStorage.setItem(LKEY,lang)}catch(e){}try{speechSynthesis.cancel()}catch(e){}renderAll()});
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',renderTabs);
 $('ex').addEventListener('click',e=>{const k=e.target.closest('button')?.dataset.k;if(!k)return;exKey=k;demo&&demo.set(k);renderTabs();renderGuide();resetState()});
-$('cam').addEventListener('click',()=>{if(running&&mode==='cam'){stopAll();saveReps();setCue(t('stopped'),'');$('status').textContent=t('stoppedStatus')}else startCam()});
-$('flip').addEventListener('click',()=>{facing=facing==='user'?'environment':'user';startCam()});
+$('cam').addEventListener('click',startCam);
+$('stop').addEventListener('click',()=>{const done=mode==='cam'&&(S.n||S.goodHold);stopAll();saveReps();screen(false);if(done)$('status').textContent=t('stoppedStatus')});
+$('flip').addEventListener('click',flip);
+$('full').addEventListener('click',()=>document.fullscreenElement?leaveFull():document.documentElement.requestFullscreen().catch(()=>{$('full').hidden=true}));   // refused: no button that does nothing
+for(const id of ['more','moreLive'])$(id).addEventListener('click',()=>morePanel(true));
+$('closePanel').addEventListener('click',()=>morePanel(false));
 $('up').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)startFile(f);e.target.value=''});
 $('voice').addEventListener('click',()=>{voiceOn=!voiceOn;$('voice').setAttribute('aria-pressed',voiceOn);$('voice').textContent=voiceOn?t('voiceOn'):t('voiceOff');if(!voiceOn)try{speechSynthesis.cancel()}catch(e){}});
-$('reset').addEventListener('click',()=>{resetState();if(mode==='file'){video.currentTime=0;video.play();$('play').textContent=t('pause')}});
+$('reset').addEventListener('click',()=>{resetState();morePanel(false);if(mode==='file'){video.currentTime=0;video.play();$('play').textContent=t('pause')}});
 async function calibrate(){
   unlockVoice();
-  if(S.cal){S.cancelCal();setCue(t('calCancel'),'');return}
-  if(!running){await startCam();if(!running)return}
+  if(S.cal){S.cancelCal();morePanel(false);setCue(t('calCancel'),'');return}
+  if(!running&&!await startCam())return;
+  morePanel(false);
   S.startCal(performance.now());
   const msg=EX[exKey].hold?t('calStartHold',CAL_SEC):t('calStartReps',CAL_N);
-  setCue(msg,'cal');say(msg);
+  setCue(EX[exKey].hold?t('calHold',CAL_SEC):t('calProg',0,CAL_N),'cal');say(msg);
 }
-$('cal').addEventListener('click',calibrate);$('recal').addEventListener('click',()=>{$('more').open=false;calibrate()});
+$('cal').addEventListener('click',calibrate);$('recal').addEventListener('click',calibrate);
 $('recBtn').addEventListener('click',()=>rec?stopRec():startRec());
 $('play').addEventListener('click',()=>{if(video.paused||video.ended){if(video.ended)resetState();video.play();$('play').textContent=t('pause')}else{video.pause();$('play').textContent=t('resume')}});
 $('seek').addEventListener('input',e=>{if(video.duration)video.currentTime=video.duration*e.target.value/1000});

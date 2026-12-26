@@ -33,9 +33,9 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
     await p.evaluate(()=>{const b=document.getElementById('cam');b.click();b.click()});   // double tap
     await p.waitForFunction(()=>window.__pc.perf.frames>20,null,{timeout:30000});
     ok('double tap opens the camera once',await live(p)===1,`${await live(p)} open`);
-    await p.click('#cam');await p.waitForTimeout(500);
+    await p.click('#stop');await p.waitForTimeout(500);
     ok('camera is off after Stop',await live(p)===0,`${await live(p)} still on`);
-    await p.click('#more summary');const [d]=await Promise.all([p.waitForEvent('download',{timeout:5000}),p.click('#dl')]);
+    await p.click('#more');const [d]=await Promise.all([p.waitForEvent('download',{timeout:5000}),p.click('#dl')]);
     ok('records can be saved as a file',!!d.suggestedFilename());
     ok('no request to any other address',!out.length,[...new Set(out)].join(', '));
     console.log('     blocked by the policy:',(await p.evaluate(()=>window.__blocked)).join(', ')||'nothing');
@@ -43,7 +43,7 @@ const srv=http.createServer((q,r)=>{const f=path.join(root,decodeURIComponent(q.
   }
   async function importBox(){
     const {c,p,errs}=await open();
-    await p.waitForFunction(()=>window.__pc);await p.click('#guideBox > summary');await p.click('#guide details > summary');
+    await p.waitForFunction(()=>window.__pc);await p.click('#more');await p.click('#guideBox > summary');await p.click('#guide details > summary');
     const put=async o=>{await p.fill('#bjson',typeof o==='string'?o:JSON.stringify(o));await p.click('#bimp');await p.waitForTimeout(300)};
     const good={squat_side:{k:{m:80,s:3},t:{m:30,s:2},s:{m:25,s:2},v:null,n:5,date:'12/1/2026'},plank:{d:{m:-20,s:2},n:200,date:'12/1/2026'}};
     await put(good);

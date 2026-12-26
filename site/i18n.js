@@ -18,14 +18,18 @@ S.en = {
   ex_squat: 'Squat', ex_lunge: 'Lunge', ex_plank: 'Plank',
   demoAlt: 'Moving figure that shows the exercise, where to put the phone, and what the phone sees',
   phoneView: "Phone's view",
-  pressStart: 'Pick an exercise, then press Start',
   start: 'Start', stop: 'Stop',
-  ready: 'Press Start when you are ready',
-  noBaseHint: 'Tip: first record a few good reps with your coach. Until then, it only speaks up about big mistakes.',
   recordStd: 'Record my good form',
-  more: 'More',
-  flip: 'Use other camera', up: 'Check a video', voiceOn: 'Voice: on', voiceOff: 'Voice: off',
-  recVideo: 'Record video', stopRecVideo: 'Stop recording', recal: 'Record good form again', reset: 'Count from zero',
+  more: 'More', close: 'Close',
+  safe: 'Stop right away if anything hurts. This is not a doctor or a coach.',
+  toBack: 'Back camera', toFront: 'Front camera', full: 'Full screen', leaveFull: 'Leave full screen',
+  oneCam: 'This device has only one camera.', flipFail: 'The other camera did not open',
+  camLost: 'The camera stopped. What you did is saved. Press Start to go on.', fileFail: 'This video cannot be opened here.',
+  calAgain: 'Camera changed. Please record your good form again.',
+  backNoVoice: 'The voice is off. You can turn it on under More.',
+  noFull: 'On an iPhone a website cannot fill the whole screen. For more room, open the page menu next to the address in Safari and choose "Hide Toolbar". It may be under "More" there.',
+  up: 'Check a video', voiceOn: 'Voice: on', voiceOff: 'Voice: off',
+  recVideo: 'Record video', stopRecVideo: 'Stop recording', reset: 'Count from zero',
   copy: 'Copy records', copied: 'Copied. You can paste it into a spreadsheet.', copyFail: 'Could not copy', dl: 'Save records as a file',
   pause: 'Pause', resume: 'Play', replay: 'Play again', speed: r => `Speed ${r}`, seek: 'Video position',
   loading: 'Getting ready... ', loadingMB: mb => `Getting ready... ${mb} MB `, starting: 'Almost ready... ',
@@ -40,10 +44,9 @@ S.en = {
   modelWait: 'Still getting ready. Please wait a few seconds.',
   camFail: e => `The camera did not open (${e}). Please allow the camera for this website. If you opened this inside the Claude app, open the web link in your normal browser instead, or use "Check a video" under More.`,
   unknown: 'reason unknown',
-  stepBack: 'Put the phone in place, then step back until your whole body is on the screen.',
-  stopped: 'Stopped', stoppedStatus: 'Stopped and saved. Your coach can check each rep below.',
+  stepBack: 'Step back until your whole body is on the screen',
+  stoppedStatus: 'Stopped and saved. Your coach can check each rep under More.',
   videoDoneHold: s => `Video checked: good form for ${s}.`, videoDoneReps: n => `Video checked: ${n} reps.`,
-  videoBusy: 'Checking the video... Set the speed to 0.5 to see it more slowly.',
   recReady: 'Video ready: ', recLink: mb => `save the video (${mb} MB)`, recAfter: '. Send it to your coach so they can look at it with the records below.',
   recording: 'Recording...', recUnsupported: 'This browser cannot record video.',
   recFile: 'practice', csvFile: 'practice-records.csv',
@@ -51,8 +54,7 @@ S.en = {
   calStartHold: s => `Recording your good form: hold the right position for ${s} seconds while your coach watches`,
   calStartReps: n => `Recording your good form: do ${n} good reps while your coach watches`,
   // meter
-  viewFront: 'Filmed from the front', viewSide: 'Filmed from the side', viewAngled: 'Filmed at an angle. Please turn your side to the phone.',
-  cmpMine: 'Compared with: your good form', cmpGeneric: 'Compared with: safe general rules',
+  viewAngled: 'Please turn your side to the phone',
   // guide
   placeTitle: n => `${n}: where to put the phone`, checksTitle: 'What it checks', myStd: 'My good form',
   notYet: 'not recorded yet', del: 'Delete', side: 'Side', front: 'Front',
@@ -61,7 +63,7 @@ S.en = {
   backup: 'Moving to a new phone? Copy your good form here', stdData: 'Saved good form',
   showStd: 'Show saved good form', importStd: 'Use the text above', copyBtn: 'Copy', copiedShort: 'Copied', badFormat: 'This text is not right. Nothing was changed.',
   // log
-  goodForm: 'Good form', totalHold: 'Total time held', warnedTime: 'Time with a reminder',
+  goodForm: 'Time in good form', totalHold: 'Total time held', warnedTime: 'Time with a reminder',
   plankLogNote: 'The timer only runs while your body is straight like your good form. It stops when your hips drop or go up.',
   doneReps: 'Reps done', warnedReps: 'Reps with a reminder',
   repsEmpty: 'Each rep shows up here. Your coach can mark each one "Right" or "Problem". Below, it then shows how often the app agreed with the coach.',
@@ -85,17 +87,17 @@ S.en = {
   lean_lunge: 'Keep your back straight. Do not lean forward.',
   sag: 'Hips dropping. Pull your belly in and squeeze your bottom.',
   pike: 'Bottom too high. Make your body a straight line.',
-  goBase: 'Go ahead. Each rep is compared with your good form.', goGeneric: 'Go ahead. Tip: record your good form first.',
+  goBase: 'Go ahead', goGeneric: 'Go ahead',
   calDone: 'Good form saved! Each rep is now compared with it.', calDoneSay: 'Good form saved',
   calProg: (i, n) => `Recording good form: ${i} of ${n}, keep going`,
   calHold: s => `Recording good form: hold for ${s} more seconds`,
   calPlankDone: 'Good position saved!', calPlankDoneSay: 'Good position saved',
-  repBad: (n, m) => `Rep ${n}: ${m}`, repBadSay: (n, m) => `${n}. ${m}`,
-  repOk: (n, info) => `Rep ${n}` + (info ? ` (${info})` : ''), sayN: n => String(n), say5: n => `${n}, well done`,
+  repBad: (n, m) => m, repBadSay: (n, m) => `${n}. ${m}`,
+  repOk: (n, info) => info, sayN: n => String(n), say5: n => `${n}, well done`,
   deeper: 'Go a little deeper',
   shallow: 'not as low as your good form', deep: 'lower than your good form',
   plankSteady: 'Hold still and the timer starts', plankDown: 'Get into your plank and the timer starts',
-  plankNoBase: 'Timer is running. To get reminders about your hips, record your good form first.',
+  plankNoBase: 'Timer is running',
   plankGood: 'Good, hold it', secs: n => `${n} seconds`,
 };
 
@@ -107,14 +109,18 @@ S.zh = {
   ex_squat: '深蹲', ex_lunge: '弓步蹲', ex_plank: '平板支撑',
   demoAlt: '小人示范动作、手机放在哪里、手机看到什么',
   phoneView: '手机看到的画面',
-  pressStart: '选好动作，按「开始」',
   start: '开始', stop: '结束',
-  ready: '准备好了就按开始',
-  noBaseHint: '建议先请教练看着，录几次正确的动作。没录之前，只提醒很明显的错误。',
   recordStd: '录正确动作',
-  more: '更多',
-  flip: '换镜头', up: '看视频检查', voiceOn: '声音：开', voiceOff: '声音：关',
-  recVideo: '录像', stopRecVideo: '停止录像', recal: '重录正确动作', reset: '从零开始数',
+  more: '更多', close: '关闭',
+  safe: '哪里疼就马上停。这不是医生，也不是教练。',
+  toBack: '后面的镜头', toFront: '前面的镜头', full: '全屏', leaveFull: '退出全屏',
+  oneCam: '这台设备只有一个镜头。', flipFail: '另一个镜头打不开',
+  camLost: '摄像头停了，做过的都存好了。按「开始」继续。', fileFail: '这个视频在这里打不开。',
+  calAgain: '镜头换了，请重新录正确动作',
+  backNoVoice: '声音关着，可以在「更多」里打开',
+  noFull: 'iPhone 上的网页不能全屏。想让画面大一点，请在 Safari 里点网址旁边的页面菜单，选「隐藏工具栏」，它可能在「更多」里面。',
+  up: '看视频检查', voiceOn: '声音：开', voiceOff: '声音：关',
+  recVideo: '录像', stopRecVideo: '停止录像', reset: '从零开始数',
   copy: '复制记录', copied: '复制好了，可以粘贴到表格里', copyFail: '复制没成功', dl: '把记录存成文件',
   pause: '暂停', resume: '播放', replay: '再放一遍', speed: r => `速度 ${r}`, seek: '视频进度',
   loading: '正在准备… ', loadingMB: mb => `正在准备… ${mb} MB `, starting: '马上就好… ',
@@ -128,25 +134,23 @@ S.zh = {
   modelWait: '还在准备，请等几秒。',
   camFail: e => `摄像头打不开（${e}）。请允许这个网站用摄像头。如果是在 Claude 里面打开的，请用手机浏览器打开网址，或者在「更多」里用「看视频检查」。`,
   unknown: '原因不明',
-  stepBack: '放好手机，往后退，让全身都在屏幕里。',
-  stopped: '已结束', stoppedStatus: '已结束，记录存好了。教练可以在下面一次一次看。',
+  stepBack: '往后退，让全身都在画面里',
+  stoppedStatus: '已结束，记录存好了。教练可以在「更多」里一次一次看。',
   videoDoneHold: s => `视频看完了：姿势正确 ${s}。`, videoDoneReps: n => `视频看完了：一共 ${n} 次。`,
-  videoBusy: '正在看视频…想看慢一点，可以把速度调到 0.5。',
   recReady: '录像好了：', recLink: mb => `保存录像（${mb} MB）`, recAfter: '。发给教练，教练可以对着下面的记录看。',
   recording: '正在录像…', recUnsupported: '这个浏览器不能录像。',
   recFile: '练习录像', csvFile: '练习记录.csv',
   calCancel: '不录了',
   calStartHold: s => `开始录正确动作：教练看着，保持正确姿势 ${s} 秒`,
   calStartReps: n => `开始录正确动作：教练看着，做 ${n} 次正确的`,
-  viewFront: '从正面拍', viewSide: '从侧面拍', viewAngled: '斜着拍的，请把侧身对着手机',
-  cmpMine: '和你的正确动作比', cmpGeneric: '用一般的安全标准',
+  viewAngled: '请把侧身对着手机',
   placeTitle: n => `${n}：手机怎么放`, checksTitle: '查什么', myStd: '我的正确动作',
   notYet: '还没录', del: '删除', side: '侧面', front: '正面',
   stdSaved: n => `已存好（${n} 次）`, stdN: n => `${n} 次`,
   calHow: (hold, n, s) => (hold ? `点「录正确动作」，教练说姿势对了，就保持 ${s} 秒。` : `点「录正确动作」，教练看着做 ${n} 次正确的。`) + '没录之前，只提醒很明显的错误。这些只存在这台手机里。',
   backup: '换新手机？在这里复制你的正确动作', stdData: '存好的正确动作',
   showStd: '显示存好的正确动作', importStd: '用上面这段文字', copyBtn: '复制', copiedShort: '复制好了', badFormat: '这段文字不对，什么都没改。',
-  goodForm: '姿势正确', totalHold: '一共撑了', warnedTime: '被提醒的时间',
+  goodForm: '姿势正确的时间', totalHold: '一共撑了', warnedTime: '被提醒的时间',
   plankLogNote: '身体和你的正确姿势一样直的时候才计时。屁股掉下去或者翘起来，就暂停。',
   doneReps: '做了几次', warnedReps: '被提醒几次',
   repsEmpty: '每做一次，这里就记一次。教练可以在每一次后面点「对」或「有问题」，下面会算出这个工具和教练有多一致。',
@@ -169,23 +173,24 @@ S.zh = {
   lean_lunge: '上身挺直，不要往前趴',
   sag: '腰掉下去了，肚子收紧，屁股夹紧',
   pike: '屁股太高了，身体放成一条直线',
-  goBase: '开始吧，每次都和你的正确动作比', goGeneric: '开始吧。建议先录正确动作',
+  goBase: '开始吧', goGeneric: '开始吧',
   calDone: '正确动作存好了！以后每次都和它比', calDoneSay: '正确动作存好了',
   calProg: (i, n) => `正在录正确动作：第 ${i} 次，一共 ${n} 次，继续`,
   calHold: s => `正在录正确动作：再保持 ${s} 秒`,
   calPlankDone: '正确姿势存好了！', calPlankDoneSay: '正确姿势存好了',
-  repBad: (n, m) => `第 ${n} 次：${m}`, repBadSay: (n, m) => `${n}，${m}`,
-  repOk: (n, info) => `第 ${n} 次` + (info ? `（${info}）` : ''), sayN: n => String(n), say5: n => `${n}个，很好`,
+  repBad: (n, m) => m, repBadSay: (n, m) => `${n}，${m}`,
+  repOk: (n, info) => info, sayN: n => String(n), say5: n => `${n}个，很好`,
   deeper: '再蹲深一点',
   shallow: '没有平时蹲得低', deep: '比平时蹲得低',
   plankSteady: '撑稳了就开始计时', plankDown: '趴下撑好，就开始计时',
-  plankNoBase: '正在计时。想让它提醒腰和屁股的位置，要先录正确姿势。',
+  plankNoBase: '正在计时',
   plankGood: '很好，保持住', secs: n => `${n}秒`,
 };
 
 // Guide text per exercise. Placement: the phone goes to the person's LEFT or RIGHT, filming the side of the body.
 S.en.info = {
   squat: {
+    place: 'Phone standing up on your <b>left or right side</b>, 2 to 3 meters away, as high as your waist.',
     setup: ['Stand the phone up tall on your <b>left or right side</b>, not in front of you. Put it 2 to 3 meters away, about as high as your waist. It should see the <b>side</b> of your body, like the small "Phone\'s view" picture.',
       'To check if your knees fall inward, do one more set <b>facing</b> the phone. Record your good form for this too.',
       'Your whole body, head to feet, must be on the screen. Wear clothes that are not baggy, and turn on the lights.'],
@@ -193,11 +198,13 @@ S.en.info = {
       'Knees too far forward (phone at your side, after you record your good form)', 'Leaning forward (phone at your side): only when it is very clear. In our tests it noticed very deep leaning, but missed most of the smaller mistakes.'],
     cant: 'It cannot check: a rounded or arched back, heels coming up, or which way your knees point.' },
   lunge: {
+    place: 'Phone standing up on your <b>left or right side</b>, 2 to 3 meters away, as high as your waist.',
     setup: ['Stand the phone up tall on your <b>left or right side</b>, not in front of you. Put it 2 to 3 meters away, about as high as your waist. It should see the <b>side</b> of your body.',
       'Lunge in place or step back. You can hold on to a chair.'],
     checks: ['Counts your reps', 'Not low enough (front knee): it says "Go a little deeper", the same as for the squat', 'Leaning forward: it tells you when you lean much more than in your good form'],
     cant: 'It cannot check: knees wobbling side to side, hips tilting, or knees going past the toes.' },
   plank: {
+    place: 'Phone lying <b>on its side</b> near the floor, on your <b>left or right side</b>, 2 meters away.',
     setup: ['Lay the phone <b>on its side</b> on the floor or a low stool, on your <b>left or right side</b>, about 2 meters away. It should see the <b>side</b> of your body, like the small "Phone\'s view" picture.',
       'On your elbows or on straight arms, both are fine. Knees on the floor is fine too.'],
     checks: ['The timer starts when you are holding still', 'Hips too low or too high: it tells you when you are clearly off from your good form. <b>Record your good form first.</b> Without it, it only keeps time.'],
@@ -205,16 +212,19 @@ S.en.info = {
 };
 S.zh.info = {
   squat: {
+    place: '手机竖着放在你的<b>左边或右边</b>，离你 2 到 3 米，和腰一样高。',
     setup: ['手机竖着放在你的<b>左边或右边</b>，不要放在前面。离你 2 到 3 米，和腰差不多高。要能拍到你的<b>侧身</b>，就像图里小框「手机看到的画面」那样。',
       '想看膝盖有没有往里倒，就<b>面对</b>手机再做一组。这个方向也要录一次正确动作。',
       '从头到脚都要在画面里。穿不要太宽松的衣服，开灯。'],
     checks: ['数次数', '蹲得不够低：没有平时正确动作蹲得低，或者只弯一点就站起来，会说「再蹲深一点」', '膝盖往里倒（手机放前面）：两个膝盖靠得太近时会提醒', '膝盖太往前（手机放侧面，录了正确动作才查）', '身子往前倾（手机放侧面）：只提醒很明显的。测试时，倾得很厉害的都发现了，不太明显的大多没发现。'],
     cant: '查不了：弓背或塌腰、脚跟抬起来、膝盖朝哪个方向。' },
   lunge: {
+    place: '手机竖着放在你的<b>左边或右边</b>，离你 2 到 3 米，和腰一样高。',
     setup: ['手机竖着放在你的<b>左边或右边</b>，不要放在前面。离你 2 到 3 米，和腰差不多高。要能拍到你的<b>侧身</b>。', '原地弓步或往后退一步都可以，可以扶着椅子。'],
     checks: ['数次数', '蹲得不够低（前面那条腿）：会说「再蹲深一点」，和深蹲一样', '身子往前倾：比平时正确动作倾得多很多时会提醒'],
     cant: '查不了：膝盖左右晃、胯歪、膝盖有没有超过脚尖。' },
   plank: {
+    place: '手机<b>横着</b>放在地上，在你的<b>左边或右边</b>，离你 2 米。',
     setup: ['手机<b>横着</b>放在地上或矮凳上，在你的<b>左边或右边</b>，离你 2 米左右。要能拍到你的<b>侧身</b>，就像图里小框「手机看到的画面」那样。', '用手肘撑或者手伸直撑都可以，膝盖着地也可以。'],
     checks: ['撑稳了才开始计时', '屁股太低或太高：和你的正确姿势差得明显时会提醒。<b>要先录正确姿势。</b>没录的话只计时。'],
     cant: '查不了：耸肩、含胸、胯往一边歪、头的位置。' },
@@ -240,7 +250,8 @@ S.en.evidence = `
     <tr><td ${td}>Lunge: leaning forward</td><td ${td}>almost never</td><td ${td}>not tested, the videos had no such mistakes</td></tr>
   </table></div>
   <p class="muted">In short: it seldom warns by mistake, but it misses some problems. It is a helper, not a coach. The people in the test videos were young. For older people, use the "Coach: Right / Problem" buttons after each rep to see how well it works for you. It cannot see a rounded or arched back.</p>
-  <p class="muted">Sources: BlazePose (Bazarevsky 2020); JMIR 2026, BlazePose compared with a hand measuring tool; EC3D (Zhao and others, ACCV 2022); Pose Trainer (Chen and Yang 2018); PoseRAC (2023); FormCoach (2025); squats for older adults, PMC11587132.</p>`;
+  <p class="muted">Sources: BlazePose (Bazarevsky 2020); JMIR 2026, BlazePose compared with a hand measuring tool; EC3D (Zhao and others, ACCV 2022); Pose Trainer (Chen and Yang 2018); PoseRAC (2023); FormCoach (2025); squats for older adults, PMC11587132.</p>
+  <p class="muted">The person in the example: the squat movement is averaged from recordings of 6 people by Dai Zhiqiang, <a href="https://zenodo.org/records/18859797">Zenodo 18859797</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, with changes. The body is from the Blender Studio Human Base Meshes by Dan Ulrich (CC0).</p>`;
 S.zh.evidence = `
   <p>手机摄像头会找到你的肩、胯、膝盖和脚踝，帮你数次数。先请教练看着，录几次<b>你自己的正确动作</b>。以后每一次都和它比，差得多了才出声提醒。所有东西都只在这台手机里，视频不会传出去。</p>
   <ul>
@@ -260,4 +271,5 @@ S.zh.evidence = `
     <tr><td ${td}>弓步：身子往前倾</td><td ${td}>几乎没有</td><td ${td}>没测试过，视频里没有这种错误</td></tr>
   </table></div>
   <p class="muted">简单说：它很少提醒错，但有些问题会看不出来。它只是帮手，不能代替教练。测试视频里都是年轻人。年纪大的人，可以在每次动作后面点"教练：对 / 有问题"，看看它对你准不准。它看不到弓背或塌腰。</p>
-  <p class="muted">参考：BlazePose（Bazarevsky 2020）；JMIR 2026，BlazePose 和量角器比较；EC3D（Zhao 等，ACCV 2022）；Pose Trainer（Chen 和 Yang 2018）；PoseRAC（2023）；FormCoach（2025）；老年人深蹲，PMC11587132。</p>`;
+  <p class="muted">参考：BlazePose（Bazarevsky 2020）；JMIR 2026，BlazePose 和量角器比较；EC3D（Zhao 等，ACCV 2022）；Pose Trainer（Chen 和 Yang 2018）；PoseRAC（2023）；FormCoach（2025）；老年人深蹲，PMC11587132。</p>
+  <p class="muted">示范的人：深蹲动作取自 Dai Zhiqiang 公开的录制数据（6 个人的平均，有改动），<a href="https://zenodo.org/records/18859797">Zenodo 18859797</a>，<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>。身体模型来自 Blender Studio Human Base Meshes，作者 Dan Ulrich（CC0）。</p>`;
