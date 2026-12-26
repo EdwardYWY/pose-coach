@@ -5,7 +5,7 @@
 用手机浏览器打开即可，不用下载。Open it in the phone's browser. Nothing to install.
 
 - `site/`：网页本体。`index.html` 页面，`app.js` 页面代码，`coach.js` 判断逻辑（网页和测试共用），MediaPipe 模型与运行库。
-- 示范动作的人：`site/person.js` 和 `site/figure/`。深蹲动作取自 Dai Zhiqiang，[Zenodo 18859797](https://zenodo.org/records/18859797)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，6 个人的平均，有改动；身体来自 [Blender Studio Human Base Meshes](https://download.blender.org/demo/asset-bundles/human-base-meshes/)，作者 Dan Ulrich，CC0。衣服、骨架、弓步和平板的动作是自己做的。
+- 示范动作的人：`site/person.js` 和 `site/figure/`。深蹲动作取自 Dai Zhiqiang，[Zenodo 18859797](https://zenodo.org/records/18859797)，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)，6 个人的平均，有改动；身体来自 [Blender Studio Human Base Meshes](https://download.blender.org/demo/asset-bundles/human-base-meshes/)，作者 Dan Ulrich，CC0。衣服和骨架是自己做的，弓步和平板的动作参考了 [free-exercise-3d](https://github.com/webmatehq/free-exercise-3d)（CC0）。
 - `test/`：离线测试。用 EC3D 数据集（ACCV 2022）的真实 OpenPose 检测结果与专家标注，直接调用 `site/coach.js`。
 
 ## 安全检查
