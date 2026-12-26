@@ -156,8 +156,8 @@ async function pickFastest(input,curMs){
   if(best.m!==lm){const old=lm;lm=best.m;perf.model=best.model;perf.delegate=best.delegate;try{old.close()}catch(e){}$('status').textContent=t('fastModel')}
 }
 const SLOW_MS=80;   // slower than ~12 detections per second
-function loop(){
-  if(!running)return;
+function loop(mine){   // mine: the run it belongs to, so an old loop ends when a new one starts
+  if(!running||run!==mine)return;
   if(video.readyState>=2&&video.currentTime!==lastVT&&lm){
     lastVT=video.currentTime;
     if(cv.width!==video.videoWidth||cv.height!==video.videoHeight){stopRec();cv.width=video.videoWidth;cv.height=video.videoHeight}
@@ -166,12 +166,14 @@ function loop(){
     draw(res);analyze(res||{},now);
     if(mode==='file'&&video.duration)$('seek').value=Math.round(1000*video.currentTime/video.duration);
   }
-  requestAnimationFrame(loop);
+  requestAnimationFrame(()=>loop(mine));
 }
+/* older browsers do not know dialogs: there it is a plain box over the page */
+function morePanel(on){const p=$('panel');if(p.hasAttribute('open')===on)return;if(p.showModal)on?p.showModal():p.close();else p.toggleAttribute('open',on)}
 /* two screens: start (example, buttons) and exercise (picture, count, one message) */
 function screen(on){
   document.body.classList.toggle('on',on);document.querySelector('main').hidden=on;$('live').hidden=!on;
-  if(on){demo&&demo.stop();$('panel').open&&$('panel').close();$('vctl').hidden=mode!=='file';$('recBtn').disabled=mode!=='cam'||!window.MediaRecorder;viewButtons()}
+  if(on){demo&&demo.stop();morePanel(false);$('vctl').hidden=mode!=='file';$('recBtn').disabled=mode!=='cam'||!window.MediaRecorder;viewButtons()}
   else{leaveFull();demo&&demo.start()}
 }
 /* Full screen. An iPhone cannot do this for a web page, so there is no button there, only a tip under "More". */
@@ -186,7 +188,7 @@ function viewButtons(){
 }
 let run=0;   // goes up with every stop, so a camera that opens too late can tell nobody is waiting for it
 const release=s=>s?.getTracks().forEach(x=>x.stop());
-function stopAll(){run++;saveHist();running=false;stopRec();release(stream);stream=null;video.pause();letSleep()}
+function stopAll(){run++;S?.cancelCal();saveHist();running=false;stopRec();video.onloadeddata=video.onended=video.onerror=null;release(stream);stream=null;video.pause();letSleep()}
 
 /* keep the screen on. The browser drops this when the page is hidden, so ask again when it comes back */
 let wakeAsk=0;   // only the newest request may keep its lock; an answer that comes too late is given back at once
@@ -195,42 +197,51 @@ async function keepAwake(){letSleep();const n=wakeAsk;try{const w=await navigato
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&running&&mode==='cam')keepAwake()});
 
 let opening=false;   // a second tap while the camera opens must not open it twice: "Stop" would only switch one off
-const camera=v=>navigator.mediaDevices.getUserMedia({video:{...v,width:{ideal:640},height:{ideal:480}},audio:false});
+/* Opens a camera and waits for its first picture. Gives false when "Stop" came first (then nothing stays on), throws when it does not work. */
+async function openCam(v,mine){
+  const s=await navigator.mediaDevices.getUserMedia({video:{...v,width:{ideal:640},height:{ideal:480}},audio:false});
+  if(run!==mine){release(s);return false}
+  stream=s;video.srcObject=s;
+  try{await video.play()}catch(e){release(s);if(run!==mine)return false;stream=null;throw e}
+  if(run!==mine){release(s);return false}
+  s.getVideoTracks()[0].onended=()=>{if(stream===s)toStart(t('camLost'))};   // permission taken back, or another app took the camera
+  return true;
+}
+const camNow=()=>stream.getVideoTracks()[0].getSettings();
+function toStart(text){stopAll();saveReps();screen(false);$('status').textContent=text}
 async function startCam(){
   unlockVoice();
-  if(!lm){note(t('modelWait'));return}
-  if(opening)return;
-  opening=true;stopAll();
-  try{stream=await camera({facingMode:facing})}
-  catch(e){screen(false);$('status').textContent=t('camFail',e&&e.name||t('unknown'));return}
+  if(!lm){note(t('modelWait'));return false}
+  if(opening)return false;
+  opening=true;stopAll();const mine=run;
+  try{if(!await openCam({facingMode:facing},mine))return false}
+  catch(e){if(run===mine)toStart(t('camFail',e&&e.name||t('unknown')));return false}
   finally{opening=false}
-  facing=stream.getVideoTracks()[0].getSettings().facingMode||facing;   // a device may give the other one
-  video.srcObject=stream;video.removeAttribute('src');mode='cam';await video.play();
-  $('status').textContent='';screen(true);resetState();setCue(t('stepBack'),'');
-  running=true;keepAwake();loop();
+  facing=camNow().facingMode||facing;   // a device may give the other one
+  mode='cam';$('status').textContent='';screen(true);resetState();setCue(t('stepBack'),'');
+  running=true;keepAwake();loop(mine);return true;
 }
 /* The other camera, during an exercise. Most phones cannot open both at once, so the old one is closed first and opened again if the new one fails.
    Only the drawing is mirrored (front camera), never what the coach measures, so left and right stay the person's own. */
 async function flip(){
   if(opening||!running||mode!=='cam')return;
-  opening=true;const mine=run,late=()=>run!==mine,had=facing,want=had==='user'?'environment':'user',id=stream.getVideoTracks()[0].getSettings().deviceId;
+  opening=true;const mine=run,t0=performance.now(),had=facing,want=had==='user'?'environment':'user',id=camNow().deviceId;
   try{
-    const cams=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='videoinput');if(late())return;
+    const cams=(await navigator.mediaDevices.enumerateDevices().catch(()=>[])).filter(d=>d.kind==='videoinput');if(run!==mine)return;
     if(cams.length===1){tell(t('oneCam'));return}
-    release(stream);stream=null;
-    let s=null,ok=true;
-    try{s=await camera({facingMode:{exact:want}})}
-    catch(e){   // some devices do not say which way a camera looks: take the one that was not in use
-      const other=e?.name==='OverconstrainedError'&&id&&cams.find(d=>d.deviceId&&d.deviceId!==id);
-      if(other&&!late())s=await camera({deviceId:{exact:other.deviceId}}).catch(()=>null);
+    // some devices do not say which way a camera looks: then try the ones that were not in use, but never take a second one of the same side
+    const tries=[{facingMode:{exact:want}},...cams.filter(d=>id&&d.deviceId&&d.deviceId!==id).map(d=>({deviceId:{exact:d.deviceId}}))];
+    let ok=false;release(stream);stream=null;
+    for(const v of tries){
+      try{if(!await openCam(v,mine))return;if((camNow().facingMode||want)===want){ok=true;break}release(stream);stream=null}
+      catch(e){if(e?.name!=='OverconstrainedError')break}
     }
-    if(!s&&!late()){ok=false;s=await camera(id?{deviceId:{exact:id}}:{facingMode:had}).catch(()=>null)}
-    if(late()){release(s);return}   // "Stop" was pressed meanwhile
-    if(!s){stopAll();screen(false);$('status').textContent=t('camFail',t('unknown'));return}
-    stream=s;if(ok)facing=want;
-    video.srcObject=s;await video.play().catch(()=>{});if(late())return;
-    const cal=S.cal;S.moved(performance.now());viewButtons();
-    if(!ok)tell(t('flipFail'));else if(cal)tell(t('calCancel'));else if(want==='environment'&&!voiceOn)tell(t('backNoVoice'));else setCue('','');
+    if(!ok)try{if(!await openCam(id?{deviceId:{exact:id}}:{facingMode:had},mine))return}
+      catch(e){if(run===mine)toStart(t('camFail',e&&e.name||t('unknown')));return}
+    if(ok)facing=want;
+    const cal=S.cal,now=performance.now();S.moved(now);viewButtons();
+    if(ok)S.cancelCal();else if(cal)cal.start+=now-t0;   // same camera again: recording the good form goes on
+    if(!ok)tell(t('flipFail'));else if(cal)tell(t('calAgain'));else if(want==='environment'&&!voiceOn)tell(t('backNoVoice'));else setCue('','');
   }finally{opening=false}
 }
 const urls={};   // the latest address of each kind; the one before it is released
@@ -239,11 +250,12 @@ function startFile(f){
   unlockVoice();
   if(!lm){note(t('modelWait'));return}
   if(opening)return;
-  stopAll();video.srcObject=null;video.src=newURL('video',f);mode='file';
-  $('status').textContent='';screen(true);resetState();
-  video.onloadeddata=()=>{video.play();running=true;loop()};
+  stopAll();const mine=run;mode='file';$('status').textContent='';screen(true);resetState();
+  video.onerror=()=>toStart(t('fileFail'));
+  video.onloadeddata=()=>{video.onloadeddata=null;video.play().catch(()=>{});running=true;loop(mine)};
   video.onended=()=>{$('play').textContent=t('replay');$('status').textContent=EX[exKey].hold?t('videoDoneHold',fmt(S.goodHold)):t('videoDoneReps',S.n);renderLog();setCue($('status').textContent,'good')};
   $('play').textContent=t('pause');
+  video.srcObject=null;video.src=newURL('video',f);
 }
 
 /* recording for coach */
@@ -314,20 +326,20 @@ $('cam').addEventListener('click',startCam);
 $('stop').addEventListener('click',()=>{const done=mode==='cam'&&(S.n||S.goodHold);stopAll();saveReps();screen(false);if(done)$('status').textContent=t('stoppedStatus')});
 $('flip').addEventListener('click',flip);
 $('full').addEventListener('click',()=>document.fullscreenElement?leaveFull():document.documentElement.requestFullscreen().catch(()=>{$('full').hidden=true}));   // refused: no button that does nothing
-for(const id of ['more','moreLive'])$(id).addEventListener('click',()=>$('panel').showModal());
-$('closePanel').addEventListener('click',()=>$('panel').close());
+for(const id of ['more','moreLive'])$(id).addEventListener('click',()=>morePanel(true));
+$('closePanel').addEventListener('click',()=>morePanel(false));
 $('up').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',e=>{const f=e.target.files[0];if(f)startFile(f);e.target.value=''});
 $('voice').addEventListener('click',()=>{voiceOn=!voiceOn;$('voice').setAttribute('aria-pressed',voiceOn);$('voice').textContent=voiceOn?t('voiceOn'):t('voiceOff');if(!voiceOn)try{speechSynthesis.cancel()}catch(e){}});
-$('reset').addEventListener('click',()=>{resetState();$('panel').close();if(mode==='file'){video.currentTime=0;video.play();$('play').textContent=t('pause')}});
+$('reset').addEventListener('click',()=>{resetState();morePanel(false);if(mode==='file'){video.currentTime=0;video.play();$('play').textContent=t('pause')}});
 async function calibrate(){
   unlockVoice();
-  if(S.cal){S.cancelCal();setCue(t('calCancel'),'');return}
-  if(!running||mode!=='cam'){await startCam();if(!running)return}
-  $('panel').open&&$('panel').close();
+  if(S.cal){S.cancelCal();morePanel(false);setCue(t('calCancel'),'');return}
+  if(!running&&!await startCam())return;
+  morePanel(false);
   S.startCal(performance.now());
   const msg=EX[exKey].hold?t('calStartHold',CAL_SEC):t('calStartReps',CAL_N);
-  setCue(msg,'cal');say(msg);
+  setCue(EX[exKey].hold?t('calHold',CAL_SEC):t('calProg',0,CAL_N),'cal');say(msg);
 }
 $('cal').addEventListener('click',calibrate);$('recal').addEventListener('click',calibrate);
 $('recBtn').addEventListener('click',()=>rec?stopRec():startRec());

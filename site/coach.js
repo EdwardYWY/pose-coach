@@ -100,7 +100,7 @@ export class Session {
   // Another camera, so another view: the count and the time held stay. A half finished rep and everything measured in the old picture go.
   moved(now) {
     this.phase = 'rest'; this.rep = null; this.k = null; this.kT = null; this.st = {}; this.vs = null; this.kb = []; this.db = []; this.dh = [];
-    this.fault = null; this.live = null; this.missT = 0; this.viewT = 0; this.lastT = 0; this.lastSeen = now; this.cal = null;
+    this.fault = null; this.live = null; this.missT = 0; this.viewT = 0; this.lastT = 0; this.lastSeen = now;
   }
 
   // pose: 33 landmarks or null. Returns {cue,cls,say,meter,changed}
